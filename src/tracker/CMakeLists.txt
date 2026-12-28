@@ -3,5 +3,5 @@ target_link_libraries(tracker_parts PUBLIC core PRIVATE wtsapi32)
 use_quality(tracker_parts)
 
 add_executable(tracker WIN32 main.cpp tracker.rc)
-target_link_libraries(tracker PRIVATE tracker_parts core db)
+target_link_libraries(tracker PRIVATE tracker_parts core db server)
 use_quality(tracker)

@@ -17,6 +17,9 @@ class Tray {
     struct Actions {
         /// Runs once per second.
         std::function<void(bool locked)> tick;
+
+        /// Shows the timeline to the user.
+        std::function<void()> open_timeline;
     };
 
     /// The controls must outlive the tray.

@@ -1,0 +1,154 @@
+#include "db/database.h"
+
+#include <sqlite3.h>
+
+#include <array>
+
+namespace db {
+namespace {
+
+constexpr std::array kUpgrades{
+    R"sql(
+        CREATE TABLE window_entries (
+            id INTEGER PRIMARY KEY,
+            start_ms INTEGER NOT NULL,
+            end_ms INTEGER NOT NULL,
+            app TEXT NOT NULL,
+            title TEXT NOT NULL
+        ) STRICT;
+        CREATE INDEX window_entries_by_end ON window_entries (end_ms);
+        CREATE TABLE afk_entries (
+            id INTEGER PRIMARY KEY,
+            start_ms INTEGER NOT NULL,
+            end_ms INTEGER NOT NULL
+        ) STRICT;
+        CREATE INDEX afk_entries_by_end ON afk_entries (end_ms);
+        CREATE TABLE excluded_apps (app TEXT PRIMARY KEY) STRICT;
+    )sql",
+};
+
+std::int64_t to_ms(core::TimePoint time) { return time.time_since_epoch().count(); }
+
+core::TimePoint from_ms(std::int64_t ms) { return core::TimePoint{std::chrono::milliseconds{ms}}; }
+
+core::TimeRange read_range(const Statement& row) {
+    return {.start = from_ms(row.integer(0)), .end = from_ms(row.integer(1))};
+}
+
+}
+
+void Database::Closer::operator()(sqlite3* connection) const { sqlite3_close_v2(connection); }
+
+Database::Database(const std::filesystem::path& file) {
+    const std::u8string path = file.u8string();
+    const std::string utf8_path(path.begin(), path.end());
+    sqlite3* connection = nullptr;
+    const int result = sqlite3_open_v2(
+        utf8_path.c_str(), &connection,
+        SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FULLMUTEX, nullptr);
+    connection_.reset(connection);
+    if (result != SQLITE_OK) {
+        throw_last_error(connection);
+    }
+    execute("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;");
+    upgrade();
+}
+
+void Database::execute(const char* sql) {
+    if (sqlite3_exec(connection_.get(), sql, nullptr, nullptr, nullptr) != SQLITE_OK) {
+        throw_last_error(connection_.get());
+    }
+}
+
+void Database::upgrade() {
+    Statement read_version(connection_.get(), "PRAGMA user_version");
+    read_version.step();
+    const auto version = static_cast<std::size_t>(read_version.integer(0));
+    if (version > kUpgrades.size()) {
+        throw DatabaseError("The database was made by a newer version of the app.");
+    }
+    for (std::size_t next = version; next < kUpgrades.size(); ++next) {
+        const std::string sql = std::string("BEGIN;") + kUpgrades.at(next) +
+                                "PRAGMA user_version = " + std::to_string(next + 1) + ";COMMIT;";
+        execute(sql.c_str());
+    }
+}
+
+core::EntryId Database::add_window(const core::WindowEntry& entry) {
+    Statement insert(connection_.get(),
+                     "INSERT INTO window_entries (start_ms, end_ms, app, title) "
+                     "VALUES (?, ?, ?, ?) RETURNING id");
+    insert.bind(to_ms(entry.range.start))
+        .bind(to_ms(entry.range.end))
+        .bind(entry.window.app)
+        .bind(entry.window.title)
+        .step();
+    return insert.integer(0);
+}
+
+void Database::set_window_end(core::EntryId id, core::TimePoint end) {
+    Statement(connection_.get(), "UPDATE window_entries SET end_ms = ? WHERE id = ?")
+        .bind(to_ms(end))
+        .bind(id)
+        .step();
+}
+
+core::EntryId Database::add_afk(const core::TimeRange& range) {
+    Statement insert(connection_.get(),
+                     "INSERT INTO afk_entries (start_ms, end_ms) VALUES (?, ?) RETURNING id");
+    insert.bind(to_ms(range.start)).bind(to_ms(range.end)).step();
+    return insert.integer(0);
+}
+
+void Database::set_afk_end(core::EntryId id, core::TimePoint end) {
+    Statement(connection_.get(), "UPDATE afk_entries SET end_ms = ? WHERE id = ?")
+        .bind(to_ms(end))
+        .bind(id)
+        .step();
+}
+
+std::vector<core::WindowEntry> Database::windows(const core::TimeRange& range) const {
+    Statement rows(connection_.get(),
+                   "SELECT start_ms, end_ms, app, title FROM window_entries "
+                   "WHERE end_ms > ? AND start_ms < ? ORDER BY start_ms");
+    rows.bind(to_ms(range.start)).bind(to_ms(range.end));
+    std::vector<core::WindowEntry> entries;
+    while (rows.step()) {
+        entries.push_back(
+            {.range = read_range(rows), .window = {.app = rows.text(2), .title = rows.text(3)}});
+    }
+    return entries;
+}
+
+std::vector<core::TimeRange> Database::afk(const core::TimeRange& range) const {
+    Statement rows(connection_.get(),
+                   "SELECT start_ms, end_ms FROM afk_entries "
+                   "WHERE end_ms > ? AND start_ms < ? ORDER BY start_ms");
+    rows.bind(to_ms(range.start)).bind(to_ms(range.end));
+    std::vector<core::TimeRange> entries;
+    while (rows.step()) {
+        entries.push_back(read_range(rows));
+    }
+    return entries;
+}
+
+std::vector<std::string> Database::excluded_apps() const {
+    Statement rows(connection_.get(), "SELECT app FROM excluded_apps ORDER BY app");
+    std::vector<std::string> apps;
+    while (rows.step()) {
+        apps.push_back(rows.text(0));
+    }
+    return apps;
+}
+
+void Database::exclude_app(std::string_view app) {
+    Statement(connection_.get(), "INSERT OR IGNORE INTO excluded_apps (app) VALUES (?)")
+        .bind(app)
+        .step();
+}
+
+void Database::include_app(std::string_view app) {
+    Statement(connection_.get(), "DELETE FROM excluded_apps WHERE app = ?").bind(app).step();
+}
+
+}

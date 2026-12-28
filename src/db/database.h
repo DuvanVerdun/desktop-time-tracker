@@ -1,0 +1,52 @@
+#pragma once
+
+#include <filesystem>
+#include <memory>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include "core/entries.h"
+#include "db/statement.h"
+
+namespace db {
+
+/// The SQLite file with everything that was tracked. Safe to use from several threads.
+class Database : public core::EntryStore {
+  public:
+    /// Opens the file, creating or upgrading it if needed.
+    /// @throws DatabaseError if the file cannot be used.
+    explicit Database(const std::filesystem::path& file);
+
+    core::EntryId add_window(const core::WindowEntry& entry) override;
+    void set_window_end(core::EntryId id, core::TimePoint end) override;
+    core::EntryId add_afk(const core::TimeRange& range) override;
+    void set_afk_end(core::EntryId id, core::TimePoint end) override;
+
+    /// Returns the window entries that overlap the range, oldest first.
+    [[nodiscard]] std::vector<core::WindowEntry> windows(const core::TimeRange& range) const;
+
+    /// Returns the AFK stretches that overlap the range, oldest first.
+    [[nodiscard]] std::vector<core::TimeRange> afk(const core::TimeRange& range) const;
+
+    /// Returns the apps that must not be tracked.
+    [[nodiscard]] std::vector<std::string> excluded_apps() const;
+
+    /// Adds an app to the ones that must not be tracked.
+    void exclude_app(std::string_view app);
+
+    /// Allows an excluded app to be tracked again.
+    void include_app(std::string_view app);
+
+  private:
+    struct Closer {
+        void operator()(sqlite3* connection) const;
+    };
+
+    void execute(const char* sql);
+    void upgrade();
+
+    std::unique_ptr<sqlite3, Closer> connection_;
+};
+
+}

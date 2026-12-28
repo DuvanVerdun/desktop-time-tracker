@@ -28,6 +28,8 @@ CMake downloads the C++ libraries, at the exact versions listed in `cmake/depend
 
 They run before each commit (`.githooks`) and again on GitHub for each pull request (`.github/workflows`). If one fails, the commit or merge is blocked.
 
+One difference: the deep, slow part of clang-tidy (`clang-analyzer`) skips test files on your PC and covers them on GitHub.
+
 | Check | C++ | Page |
 |---|---|---|
 | Types and warnings | Strict warnings, treated as errors | TypeScript strict mode |

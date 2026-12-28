@@ -16,8 +16,21 @@
 - Free resources automatically (RAII and smart pointers). No raw `new` or `delete`.
 - Handle every error. Never hide one.
 - Test all logic. A bug fix starts with a test that fails.
-- Fix a warning instead of silencing it. If that is impossible, comment why.
+- Fix a warning instead of silencing it. If that is impossible, silence only that exact rule and give the reason in the doc comment.
 - Learn from other projects, but never copy their code.
+
+### Comments
+
+Write only doc comments, in one pattern: `///` (Doxygen) in C++ headers and `/** */` (TSDoc) in TypeScript.
+
+```cpp
+/// Returns the entries that overlap the range, oldest first.
+/// @throws DatabaseError if the file cannot be read.
+```
+
+- Put one on every public type and function. Start with one short sentence that says what it does.
+- Add `@param`, `@return` or `@throws` only for what the name and types don't say.
+- Write no other comments, in any file. If code needs explaining, rename or split it.
 
 ## Privacy
 

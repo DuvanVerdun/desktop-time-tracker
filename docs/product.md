@@ -17,12 +17,12 @@ Developers, freelancers and knowledge workers who want an honest, automatic reco
 
 ## Plan
 
-The first version is step 2. Anything in a later step is out of its scope.
+Steps 1 and 2 are done. Anything in a later step is out of scope until we reach it.
 
 1. **Setup:** docs, repository, build, then automatic checks.
 2. **First version, "where did my time go":**
    - A tray app records the active app, its window title and time away from the keyboard (AFK).
-   - A browser page shows any day as a timeline, with zoom and details.
+   - A browser page shows any day as a timeline: one row per app, with zoom, and details when a block is clicked.
    - The user can pause tracking and exclude apps.
 3. **Editing:** fix entries and categories.
 4. **Totals:** daily summary and charts.

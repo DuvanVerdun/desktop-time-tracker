@@ -1,0 +1,48 @@
+# Architecture
+
+One background program records activity, saves it and serves it to the page. Closing the page does not stop tracking.
+
+```text
+Windows -> tracker -> core -> db (SQLite file)
+                               |
+           browser page <- server
+```
+
+## Parts
+
+| Folder | Job | May use |
+|---|---|---|
+| `src/core` | Rules: joining samples, AFK, pause, exclusions | Nothing else |
+| `src/db` | Saves and reads entries | `core` |
+| `src/server` | Gives the page its data (JSON over HTTP) | `core`, `db` |
+| `src/tracker` | The program: reads Windows, shows the tray icon, starts the rest | All of `src` |
+| `ui` | The timeline page | The server's API only |
+
+Only `src/tracker` calls Windows to read activity, so `core` can be tested with invented data.
+
+## Recording
+
+1. Every second, `tracker` takes a sample: app, title, time since last input, and whether the screen is locked.
+2. `core` drops the sample if tracking is paused or the app is excluded. Dropped samples are never saved.
+3. If the sample matches the current entry, the entry gets longer. Otherwise a new entry starts.
+4. A gap in samples (sleep, pause, excluded app) always ends the entry, so missing time is never counted.
+
+AFK starts after 3 minutes without input, counted from the last input, or as soon as the screen locks.
+
+## Data
+
+- One SQLite file in the user's local app data folder.
+- Window and AFK entries are saved separately and combined when read, so the raw record is never rewritten.
+- Times are saved in UTC and shown in local time.
+- The current entry is saved every few seconds, so a crash loses little.
+- The database has a version number, and each change to its structure is a tested upgrade step.
+
+## Server safety
+
+Any website open in the browser can try to reach a local server. Ours accepts connections only from this PC (`127.0.0.1`) and rejects requests whose `Host` or `Origin` is not its own.
+
+## Windows traps
+
+- Store apps appear as `ApplicationFrameHost.exe`. The real app is a child window.
+- Apps run as administrator refuse full access. Ask only for `PROCESS_QUERY_LIMITED_INFORMATION`.
+- The last input time is a 32-bit counter that restarts about every 49.7 days.

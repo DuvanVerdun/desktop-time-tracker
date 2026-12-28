@@ -1,0 +1,9 @@
+# Tracked data never goes in the repository
+*.db
+*.db-*
+.env*
+
+# Generated
+build/
+node_modules/
+dist/

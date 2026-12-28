@@ -1,6 +1,19 @@
 #include "core/controls.h"
 
+#include <algorithm>
+
 namespace core {
+namespace {
+
+char to_lower(char letter) {
+    return letter >= 'A' && letter <= 'Z' ? static_cast<char>(letter - 'A' + 'a') : letter;
+}
+
+}
+
+bool Controls::IgnoreCase::operator()(std::string_view a, std::string_view b) const {
+    return std::ranges::lexicographical_compare(a, b, {}, to_lower, to_lower);
+}
 
 Controls::Controls(const std::vector<std::string>& excluded_apps)
     : excluded_apps_(excluded_apps.begin(), excluded_apps.end()) {}

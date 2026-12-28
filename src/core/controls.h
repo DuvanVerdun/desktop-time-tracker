@@ -9,7 +9,8 @@
 
 namespace core {
 
-/// What the user allows to be tracked right now. Safe to use from several threads.
+/// What the user allows to be tracked right now. App names ignore case, like Windows. Safe to use
+/// from several threads.
 class Controls {
   public:
     /// Starts unpaused, with these apps excluded.
@@ -34,9 +35,14 @@ class Controls {
     void include_app(std::string_view app);
 
   private:
+    struct IgnoreCase {
+        using is_transparent = void;
+        bool operator()(std::string_view a, std::string_view b) const;
+    };
+
     std::atomic<bool> paused_ = false;
     mutable std::mutex mutex_;
-    std::set<std::string, std::less<>> excluded_apps_;
+    std::set<std::string, IgnoreCase> excluded_apps_;
 };
 
 }

@@ -1,3 +1,7 @@
-add_executable(tracker WIN32 main.cpp)
-target_link_libraries(tracker PRIVATE core)
+add_library(tracker_parts STATIC sampler.cpp text.cpp tray.cpp windows_error.cpp)
+target_link_libraries(tracker_parts PUBLIC core PRIVATE wtsapi32)
+use_quality(tracker_parts)
+
+add_executable(tracker WIN32 main.cpp tracker.rc)
+target_link_libraries(tracker PRIVATE tracker_parts core db)
 use_quality(tracker)

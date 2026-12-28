@@ -1,0 +1,6 @@
+InheritParentConfig: true
+Checks: >
+  -cppcoreguidelines-pro-type-reinterpret-cast,
+  -cppcoreguidelines-pro-type-union-access,
+  -performance-no-int-to-ptr,
+  -readability-inconsistent-declaration-parameter-name

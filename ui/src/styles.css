@@ -1,0 +1,301 @@
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#f6f6f7, #101011);
+  --surface: light-dark(#ffffff, #191919);
+  --line: light-dark(#e6e6e8, #2c2c2e);
+  --text: light-dark(#191919, #efefef);
+  --muted: light-dark(#666666, #9c9c9c);
+  --away: light-dark(#c4c4c8, #55555a);
+  --series-1: light-dark(#257de0, #338ced);
+  --series-2: light-dark(#f47230, #e76624);
+  --series-3: light-dark(#00b894, #00a888);
+  --series-4: light-dark(#f2a600, #d28e05);
+  --series-5: light-dark(#ee7fac, #e24d8b);
+  --series-6: light-dark(#008a17, #0aac23);
+  --series-7: light-dark(#6a4ce2, #9887ef);
+  --series-8: light-dark(#ec4647, #eb6263);
+  font-family: "Segoe UI Variable", "Segoe UI", sans-serif;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--page);
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 24px;
+  display: grid;
+  gap: 16px;
+}
+
+h1,
+h2,
+p,
+ul {
+  margin: 0;
+  padding: 0;
+}
+
+h1 {
+  font-size: 24px;
+  font-weight: 600;
+  margin-right: auto;
+}
+
+h2 {
+  font-size: 16px;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 12px;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--muted);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 2px solid var(--series-1);
+  outline-offset: 2px;
+}
+
+.top,
+.day-picker,
+.toolbar,
+.details header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.top {
+  gap: 16px;
+}
+
+.paused {
+  border-color: var(--series-2);
+}
+
+.notice {
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--series-2);
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.empty {
+  padding: 80px 0;
+  text-align: center;
+  color: var(--muted);
+}
+
+.chart,
+.details,
+.excluded {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 16px;
+  min-width: 0;
+}
+
+.hint {
+  margin-right: auto;
+}
+
+.hint,
+.when,
+.excluded p {
+  color: var(--muted);
+}
+
+.overview {
+  position: relative;
+  height: 20px;
+  margin: 14px 0 12px 150px;
+  border-radius: 4px;
+  background: var(--page);
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.overview span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.activity {
+  background: var(--muted);
+  opacity: 0.6;
+  min-width: 1px;
+}
+
+.window {
+  box-sizing: border-box;
+  border: 2px solid var(--series-1);
+  border-radius: 4px;
+}
+
+.rows {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+}
+
+.axis {
+  height: 24px;
+  position: relative;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.tick {
+  position: absolute;
+  padding-left: 5px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.grid {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--line);
+}
+
+.name {
+  height: 32px;
+  line-height: 32px;
+  padding-right: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  margin-right: 8px;
+}
+
+.plot {
+  position: relative;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.plot:active {
+  cursor: grabbing;
+}
+
+.lane {
+  position: relative;
+  height: 32px;
+  border-top: 1px solid var(--line);
+  box-sizing: border-box;
+}
+
+.mark {
+  position: absolute;
+  top: 5px;
+  height: 21px;
+  min-width: 3px;
+  padding: 0;
+  border: 0;
+  border-right: 1px solid var(--surface);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.mark:hover {
+  filter: brightness(1.12);
+}
+
+.mark[aria-pressed="true"] {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+
+.more {
+  margin-top: 12px;
+}
+
+.tip {
+  position: fixed;
+  z-index: 1;
+  max-width: 320px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  color: var(--page);
+  background: var(--text);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+.details h2 {
+  margin-right: 8px;
+}
+
+.details header .swatch {
+  margin: 0;
+}
+
+.details strong {
+  margin-right: auto;
+}
+
+.details li,
+.excluded li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.details li .when {
+  white-space: nowrap;
+}
+
+.excluded summary {
+  cursor: pointer;
+}
+
+.excluded p,
+.excluded form {
+  margin-top: 12px;
+}
+
+.excluded form {
+  display: flex;
+  gap: 8px;
+}

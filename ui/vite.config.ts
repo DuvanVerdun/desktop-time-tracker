@@ -1,7 +1,12 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
+const tracker = "http://127.0.0.1:5717";
+
 export default defineConfig({
   plugins: [react()],
-  test: { environment: "happy-dom" },
+  server: {
+    proxy: { "/api": { target: tracker, changeOrigin: true, headers: { origin: tracker } } },
+  },
+  test: { environment: "happy-dom", env: { TZ: "America/Bogota" } },
 });

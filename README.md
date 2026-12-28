@@ -2,7 +2,7 @@
 
 A private time tracker for Windows that records your day on its own and shows it as a timeline. The name is temporary.
 
-**Status:** planning. There is nothing to run yet.
+**Status:** building the first version.
 
 ## Docs
 

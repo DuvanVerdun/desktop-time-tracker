@@ -21,6 +21,7 @@ constexpr UINT kTickMs = 1000;
 
 constexpr int kTogglePause = 1;
 constexpr int kExit = 2;
+constexpr int kOpenTimeline = 3;
 
 struct MenuDestroyer {
     void operator()(HMENU menu) const { DestroyMenu(menu); }
@@ -105,7 +106,9 @@ LRESULT Tray::handle(UINT message, WPARAM first, LPARAM second) {
             }
             return 0;
         case kIconMessage:
-            if (second == WM_LBUTTONUP || second == WM_RBUTTONUP) {
+            if (second == WM_LBUTTONUP) {
+                actions_.open_timeline();
+            } else if (second == WM_RBUTTONUP) {
                 show_menu();
             }
             return 0;
@@ -134,6 +137,7 @@ void Tray::show_icon(DWORD change) {
 
 void Tray::show_menu() {
     const std::unique_ptr<std::remove_pointer_t<HMENU>, MenuDestroyer> menu(CreatePopupMenu());
+    AppendMenuW(menu.get(), MF_STRING, kOpenTimeline, L"Open timeline");
     AppendMenuW(menu.get(), MF_STRING, kTogglePause,
                 controls_->paused() ? L"Resume tracking" : L"Pause tracking");
     AppendMenuW(menu.get(), MF_SEPARATOR, 0, nullptr);
@@ -144,7 +148,9 @@ void Tray::show_menu() {
     SetForegroundWindow(window_.get());
     const int command = TrackPopupMenu(menu.get(), TPM_RETURNCMD | TPM_NONOTIFY, cursor.x, cursor.y,
                                        0, window_.get(), nullptr);
-    if (command == kTogglePause) {
+    if (command == kOpenTimeline) {
+        actions_.open_timeline();
+    } else if (command == kTogglePause) {
         controls_->set_paused(!controls_->paused());
         show_icon(NIM_MODIFY);
     } else if (command == kExit) {

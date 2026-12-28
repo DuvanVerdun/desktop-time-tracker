@@ -16,3 +16,4 @@ add_unit_tests(core_tests
     LIBRARIES core)
 add_unit_tests(db_tests SOURCES db/database_test.cpp LIBRARIES db sqlite3)
 add_unit_tests(tracker_tests SOURCES tracker/sampler_test.cpp tracker/text_test.cpp LIBRARIES tracker_parts)
+add_unit_tests(server_tests SOURCES server/server_test.cpp LIBRARIES server web_libraries)

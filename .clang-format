@@ -2,6 +2,7 @@ BasedOnStyle: Google
 IndentWidth: 4
 AccessModifierOffset: -2
 ColumnLimit: 100
+IncludeBlocks: Preserve
 FixNamespaceComments: false
 DerivePointerAlignment: false
 PointerAlignment: Left

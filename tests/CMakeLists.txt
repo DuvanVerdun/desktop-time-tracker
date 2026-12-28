@@ -11,5 +11,7 @@ function(add_unit_tests name)
     gtest_discover_tests(${name} DISCOVERY_MODE PRE_TEST)
 endfunction()
 
-add_unit_tests(core_tests SOURCES core/time_range_test.cpp LIBRARIES core)
+add_unit_tests(core_tests
+    SOURCES core/controls_test.cpp core/recorder_test.cpp core/time_range_test.cpp
+    LIBRARIES core)
 add_unit_tests(db_tests SOURCES db/database_test.cpp LIBRARIES db sqlite3)

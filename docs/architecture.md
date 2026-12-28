@@ -29,17 +29,36 @@ Only `src/tracker` calls Windows to read activity, so `core` can be tested with 
 
 AFK starts after 3 minutes without input, counted from the last input, or as soon as the screen locks.
 
+## Pause and excluded apps
+
+Both take effect with the next sample. The user can pause from the tray or the page, and pausing ends when the program restarts. Excluded apps are changed on the page, saved in the database, and matched by program name, ignoring case. Excluding an app keeps what was already saved.
+
 ## Data
 
-- One SQLite file in the user's local app data folder.
+- One SQLite file, `DesktopTimeTracker\tracker.db`, in the user's local app data folder. A folder given when starting the program replaces it, which is useful for testing.
 - Window and AFK entries are saved separately and combined when read, so the raw record is never rewritten.
 - Times are saved in UTC and shown in local time.
 - The current entry is saved every few seconds, so a crash loses little.
 - The database has a version number, and each change to its structure is a tested upgrade step.
 
-## Server safety
+## Server
+
+| Request | Job |
+|---|---|
+| `GET /api/timeline?from=&to=` | Blocks between two times, with AFK time already applied |
+| `GET /api/status` | Whether tracking is paused, and the excluded apps |
+| `PUT /api/paused` | Pause or resume |
+| `PUT` or `DELETE /api/excluded-apps/<app>` | Exclude an app, or track it again |
+
+Everything else is a file of the page. The address is `http://localhost:5717`.
 
 Any website open in the browser can try to reach a local server. Ours accepts connections only from this PC (`127.0.0.1`) and rejects requests whose `Host` or `Origin` is not its own.
+
+## Page
+
+- It asks for the chosen day again every 10 seconds.
+- Blocks too small to see are joined into one mark. Zooming in separates them.
+- Each app always has the same color. Names are always shown, because apps can share a color.
 
 ## Windows traps
 

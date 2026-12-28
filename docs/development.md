@@ -12,7 +12,7 @@
 
 ## Build and run
 
-Run commands from the project folder in PowerShell.
+Exit the app before building it. Run commands from the project folder in PowerShell.
 
 | Goal | Command |
 |---|---|
@@ -20,6 +20,7 @@ Run commands from the project folder in PowerShell.
 | Build the app into `build\app` | `powershell -ExecutionPolicy Bypass -File scripts\build.ps1` |
 | Run every check | `powershell -ExecutionPolicy Bypass -File scripts\check.ps1` |
 | Run one part (`style`, `cpp` or `ui`) | Add its name to the command above |
+| Work on the page with instant changes, while the app runs | `npm --prefix ui run dev` |
 | Fix page formatting | `npm --prefix ui run format` |
 
 CMake downloads the C++ libraries, at the exact versions listed in `cmake/dependencies.cmake`.

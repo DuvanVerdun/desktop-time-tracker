@@ -1,0 +1,6 @@
+if(TRACKER_ASAN)
+    string(REPLACE "/RTC1" "" CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG}")
+    string(REPLACE "/RTC1" "" CMAKE_C_FLAGS_DEBUG "${CMAKE_C_FLAGS_DEBUG}")
+    add_compile_options(/fsanitize=address)
+    add_link_options(/INCREMENTAL:NO)
+endif()

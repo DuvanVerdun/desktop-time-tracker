@@ -1,0 +1,11 @@
+#!/bin/sh
+check() { powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1 "$1"; }
+
+failed=0
+check style & style=$!
+check ui & ui=$!
+check cpp & cpp=$!
+wait $style || failed=1
+wait $ui || failed=1
+wait $cpp || failed=1
+exit $failed

@@ -12,17 +12,28 @@
 
 ## Build and run
 
-Commands are added here with the build setup.
+Run commands from the project folder in PowerShell.
+
+| Goal | Command |
+|---|---|
+| Set up a new copy (once) | `git config core.hooksPath .githooks` |
+| Build the app into `build\app` | `powershell -ExecutionPolicy Bypass -File scripts\build.ps1` |
+| Run every check | `powershell -ExecutionPolicy Bypass -File scripts\check.ps1` |
+| Run one part (`style`, `cpp` or `ui`) | Add its name to the command above |
+| Fix page formatting | `npm --prefix ui run format` |
+
+CMake downloads the C++ libraries, at the exact versions listed in `cmake/dependencies.cmake`.
 
 ## Checks
 
-Not set up yet. Once they are, they run before each commit and again on GitHub Actions.
+They run before each commit (`.githooks`) and again on GitHub for each pull request (`.github/workflows`). If one fails, the commit or merge is blocked.
 
 | Check | C++ | Page |
 |---|---|---|
 | Types and warnings | Strict warnings, treated as errors | TypeScript strict mode |
 | Lint | clang-tidy | ESLint |
 | Format | clang-format | Prettier |
+| Comments | Own check in `scripts/check.ps1` | Same |
 | Tests | GoogleTest | Vitest |
 | Memory bugs | AddressSanitizer | Not needed |
 

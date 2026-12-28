@@ -1,0 +1,6 @@
+InheritParentConfig: true
+Checks: >
+  -cppcoreguidelines-avoid-non-const-global-variables,
+  -cppcoreguidelines-owning-memory,
+  -readability-function-cognitive-complexity,
+  -readability-magic-numbers

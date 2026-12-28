@@ -23,7 +23,7 @@ constexpr std::array kUpgrades{
             end_ms INTEGER NOT NULL
         ) STRICT;
         CREATE INDEX afk_entries_by_end ON afk_entries (end_ms);
-        CREATE TABLE excluded_apps (app TEXT PRIMARY KEY) STRICT;
+        CREATE TABLE excluded_apps (app TEXT PRIMARY KEY COLLATE NOCASE) STRICT;
     )sql",
 };
 

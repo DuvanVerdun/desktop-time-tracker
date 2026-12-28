@@ -69,10 +69,10 @@ TEST_F(DatabaseTest, RemembersExcludedApps) {
     Database database(file());
     database.exclude_app("b.exe");
     database.exclude_app("a.exe");
-    database.exclude_app("a.exe");
+    database.exclude_app("A.EXE");
     EXPECT_EQ(database.excluded_apps(), (std::vector<std::string>{"a.exe", "b.exe"}));
 
-    database.include_app("a.exe");
+    database.include_app("A.exe");
     EXPECT_EQ(database.excluded_apps(), std::vector<std::string>{"b.exe"});
 }
 

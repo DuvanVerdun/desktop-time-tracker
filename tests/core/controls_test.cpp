@@ -11,7 +11,9 @@ TEST(ControlsTest, ChangesWhichAppsAreExcluded) {
     EXPECT_EQ(controls.excluded_apps(), (std::vector<std::string>{"a.exe", "b.exe"}));
     EXPECT_TRUE(controls.excludes("a.exe"));
 
-    controls.include_app("a.exe");
+    EXPECT_TRUE(controls.excludes("A.EXE"));
+
+    controls.include_app("A.exe");
     controls.include_app("never-added.exe");
     EXPECT_FALSE(controls.excludes("a.exe"));
 }

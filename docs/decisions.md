@@ -1,0 +1,16 @@
+# Decisions
+
+Newest first. To change a decision, add a new entry and mark the old one "Replaced".
+
+| Date | Decision | Why |
+|---|---|---|
+| 2026-12-28 | Our own project, not a port of [ActivityWatch](https://github.com/ActivityWatch/activitywatch) or [Dayflow](https://github.com/JerryZLiu/Dayflow) | We learn from both, but want our own design and a simpler experience |
+| 2026-12-28 | C++20 for everything except the browser page | Native speed, direct access to Windows, and the owner wants to learn it |
+| 2026-12-28 | Browser page first, WinUI 3 later | Design changes show instantly in a browser; native screens are slow to iterate |
+| 2026-12-28 | React and strict TypeScript for the page | The owner already knows them |
+| 2026-12-28 | One program instead of ActivityWatch's separate ones | Fewer things to start, connect and break |
+| 2026-12-28 | SQLite, stored only on the user's PC | Private, fast, and needs no database server |
+| 2026-12-28 | AI summaries use the user's own AI subscription | Better results than a local model, with no load on the PC. Trade-off: that activity and those screenshots go to the AI provider |
+| 2026-12-28 | Screenshots are deleted after summarizing, within 24 hours | Privacy and disk space, with time to retry. Later redos use the saved summary and activity |
+| 2026-12-28 | VS Code with Visual Studio Build Tools, not full Visual Studio | Same compiler, much lighter |
+| 2026-12-28 | Public repository | The project is open for anyone to read |

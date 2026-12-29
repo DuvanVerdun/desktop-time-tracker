@@ -203,3 +203,19 @@ export function deleteTime({ start, end }: Range): Promise<unknown> {
 export function search(words: string): Promise<{ results: SearchResult[]; found: number }> {
   return request(`search?words=${encodeURIComponent(words)}`);
 }
+
+/** The daily copies, newest first, and why the last one failed, if it did. */
+export interface BackupList {
+  names: string[];
+  problem: string;
+}
+
+/** Reads which backups there are. */
+export function getBackups(): Promise<BackupList> {
+  return request("backups");
+}
+
+/** Replaces everything with a backup. */
+export function restoreBackup(name: string): Promise<unknown> {
+  return request(`backups/${encodeURIComponent(name)}/restore`, { method: "POST" });
+}

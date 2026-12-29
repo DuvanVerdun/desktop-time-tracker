@@ -2,6 +2,13 @@
 
 What changed for the user in each version, newest first. The rules are in [Development](docs/development.md#versions).
 
+## 0.7.0 (2026-12-29)
+
+- Added: save everything as a CSV file for Excel, or as JSON, in Settings.
+- Added: a backup on this PC every day. The last 7 are kept.
+- Added: restore a backup. It asks first, and saves a copy of what you have now.
+- Changed: deleting time also deletes it from the backups.
+
 ## 0.6.0 (2026-12-29)
 
 - Added: click a block to change its category, with undo.

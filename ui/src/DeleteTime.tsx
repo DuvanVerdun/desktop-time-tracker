@@ -35,7 +35,7 @@ export function DeleteTime({ day, range, onDelete }: Props) {
         onSubmit={(event) => {
           event.preventDefault();
           if (start === null || end === null) return;
-          const question = `Delete everything recorded from ${from} to ${to}, in all apps? This can't be undone.`;
+          const question = `Delete everything recorded from ${from} to ${to}, in all apps and backups? This can't be undone.`;
           if (window.confirm(question)) onDelete({ start, end });
         }}
       >

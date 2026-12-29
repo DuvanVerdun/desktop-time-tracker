@@ -8,6 +8,7 @@
 #include <memory>
 #include <span>
 #include <string>
+#include <vector>
 
 #include "core/controls.h"
 #include "core/recorder.h"
@@ -44,9 +45,22 @@ std::filesystem::path default_data_folder() {
     return std::filesystem::path(path) / "DesktopTimeTracker";
 }
 
-std::filesystem::path data_folder() {
-    const std::span arguments(__wargv, static_cast<std::size_t>(__argc));
-    return arguments.size() > 1 ? std::filesystem::path(arguments.back()) : default_data_folder();
+/// What can be chosen when starting the program: `tracker.exe [folder] [port]`.
+struct Options {
+    std::filesystem::path folder;
+    int port = server::Server::kDefaultPort;
+};
+
+Options read_options() {
+    const std::span raw(__wargv, static_cast<std::size_t>(__argc));
+    const std::vector<std::wstring> arguments(raw.begin(), raw.end());
+    Options options;
+    options.folder =
+        arguments.size() > 1 ? std::filesystem::path(arguments.at(1)) : default_data_folder();
+    if (arguments.size() > 2) {
+        options.port = std::stoi(arguments.at(2));
+    }
+    return options;
 }
 
 std::filesystem::path program_path() {
@@ -90,14 +104,14 @@ class ComReady {
     ComReady& operator=(ComReady&&) = delete;
 };
 
-void track(HINSTANCE program) {
+void track(HINSTANCE program, const Options& options) {
     const ComReady com;
-    const std::filesystem::path folder = data_folder();
-    std::filesystem::create_directories(folder);
-    db::Database database(folder / "tracker.db");
+    std::filesystem::create_directories(options.folder);
+    db::Database database(options.folder / "tracker.db");
     core::Controls controls(database.excluded_apps(), database.counts_videos());
     core::Recorder recorder(database, controls);
-    const server::Server server(database, controls, program_path().parent_path() / "web");
+    const server::Server server(database, controls, recorder, program_path().parent_path() / "web",
+                                options.port);
     const tracker::Autostart autostart(program_path());
     tracker::Tray tray(
         program, controls,
@@ -113,13 +127,15 @@ void track(HINSTANCE program) {
 }
 
 int WINAPI wWinMain(_In_ HINSTANCE program, _In_opt_ HINSTANCE, _In_ PWSTR, _In_ int) {
-    const std::unique_ptr<void, HandleCloser> instance(
-        CreateMutexW(nullptr, FALSE, kSingleInstance));
-    if (GetLastError() == ERROR_ALREADY_EXISTS) {
-        return 0;
-    }
     try {
-        track(program);
+        const Options options = read_options();
+        const std::wstring name = kSingleInstance + std::to_wstring(options.port);
+        const std::unique_ptr<void, HandleCloser> instance(
+            CreateMutexW(nullptr, FALSE, name.c_str()));
+        if (GetLastError() == ERROR_ALREADY_EXISTS) {
+            return 0;
+        }
+        track(program, options);
         return 0;
     } catch (const std::exception& error) {
         show_error(L"Tracking stopped.", error);

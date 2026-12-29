@@ -6,6 +6,27 @@ namespace db {
 
 void throw_last_error(sqlite3* connection) { throw DatabaseError(sqlite3_errmsg(connection)); }
 
+void execute(sqlite3* connection, const char* sql) {
+    if (sqlite3_exec(connection, sql, nullptr, nullptr, nullptr) != SQLITE_OK) {
+        throw_last_error(connection);
+    }
+}
+
+Transaction::Transaction(sqlite3* connection) : connection_(connection) {
+    execute(connection_, "BEGIN IMMEDIATE");
+}
+
+Transaction::~Transaction() {
+    if (open_) {
+        sqlite3_exec(connection_, "ROLLBACK", nullptr, nullptr, nullptr);
+    }
+}
+
+void Transaction::commit() {
+    execute(connection_, "COMMIT");
+    open_ = false;
+}
+
 void Statement::Finalizer::operator()(sqlite3_stmt* statement) const {
     sqlite3_finalize(statement);
 }

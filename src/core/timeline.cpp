@@ -24,10 +24,12 @@ std::vector<TimeRange> cut_and_join(const TimeRange& range, std::span<const Time
 void add_split(std::vector<Block>& blocks, const Block& block,
                std::span<const TimeRange> watching) {
     TimePoint from = block.range.start;
-    for (const TimeRange& stretch : watching) {
+    const auto first = std::ranges::partition_point(
+        watching, [&](const TimeRange& stretch) { return stretch.end <= block.range.start; });
+    for (const TimeRange& stretch : std::ranges::subrange(first, watching.end())) {
         const auto part = overlap(block.range, stretch);
         if (!part) {
-            continue;
+            break;
         }
         if (from < part->start) {
             blocks.push_back(

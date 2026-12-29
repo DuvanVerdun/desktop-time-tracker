@@ -77,6 +77,18 @@ TEST_F(DatabaseTest, ReturnsOnlyOverlappingEntriesOldestFirst) {
     EXPECT_EQ(found.at(1).range, range(20, 30));
 }
 
+TEST_F(DatabaseTest, AddsHistoryAndFindsTheFirstEntry) {
+    Database database(file());
+    EXPECT_EQ(database.first_entry(), std::nullopt);
+    const core::WindowEntry entry{.range = range(30, 40), .window = {.app = "a.exe", .title = ""}};
+
+    database.add_history(std::vector{entry}, std::vector{range(20, 25)});
+
+    EXPECT_EQ(database.first_entry(), at(20));
+    EXPECT_EQ(database.windows(range(0, 100)), std::vector{entry});
+    EXPECT_EQ(database.afk(range(0, 100)), std::vector{range(20, 25)});
+}
+
 TEST_F(DatabaseTest, RemembersExcludedApps) {
     Database database(file());
     database.exclude_app("b.exe");

@@ -7,6 +7,8 @@
 #include <string_view>
 #include <vector>
 
+#include "core/text.h"
+
 namespace core {
 
 /// What the user allows to be tracked right now. App names ignore case, like Windows. Safe to use
@@ -41,15 +43,10 @@ class Controls {
     void include_app(std::string_view app);
 
   private:
-    struct IgnoreCase {
-        using is_transparent = void;
-        bool operator()(std::string_view a, std::string_view b) const;
-    };
-
     std::atomic<bool> paused_ = false;
     std::atomic<bool> counts_videos_;
     mutable std::mutex mutex_;
-    std::set<std::string, IgnoreCase> excluded_apps_;
+    std::set<std::string, LessIgnoringCase> excluded_apps_;
 };
 
 }

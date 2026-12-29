@@ -2,6 +2,8 @@
 
 #include <filesystem>
 #include <memory>
+#include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -34,6 +36,13 @@ class Database : public core::EntryStore {
     /// Returns the stretches of watching a video that overlap the range, oldest first.
     [[nodiscard]] std::vector<core::TimeRange> watching(const core::TimeRange& range) const;
 
+    /// Returns when the oldest entry starts, or nothing if there are no entries.
+    [[nodiscard]] std::optional<core::TimePoint> first_entry() const;
+
+    /// Saves entries that were recorded by another program, all or none.
+    void add_history(std::span<const core::WindowEntry> windows,
+                     std::span<const core::TimeRange> afk);
+
     /// Tells whether watching a video counts as active time. True until it is changed.
     [[nodiscard]] bool counts_videos() const;
 
@@ -54,7 +63,6 @@ class Database : public core::EntryStore {
         void operator()(sqlite3* connection) const;
     };
 
-    void execute(const char* sql);
     core::EntryId add_stretch(std::string_view sql, const core::TimeRange& range);
     void set_end(std::string_view sql, core::EntryId id, core::TimePoint end);
     [[nodiscard]] std::vector<core::TimeRange> stretches(std::string_view sql,

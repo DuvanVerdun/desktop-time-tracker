@@ -13,10 +13,11 @@ bool Recorder::may_track(const Sample& sample) const {
 }
 
 void Recorder::record(const Sample& sample) {
+    const std::scoped_lock lock(mutex_);
     const bool has_gap =
         tracking_since_ && (sample.at < last_sample_ || sample.at - last_sample_ > kLongestGap);
     if (has_gap || !may_track(sample)) {
-        finish();
+        close_all();
     }
     if (!may_track(sample)) {
         return;
@@ -102,6 +103,17 @@ void Recorder::close(std::optional<Open>& entry, SetEnd set_end) {
 }
 
 void Recorder::finish() {
+    const std::scoped_lock lock(mutex_);
+    close_all();
+}
+
+void Recorder::change_history(const std::function<void()>& change) {
+    const std::scoped_lock lock(mutex_);
+    close_all();
+    change();
+}
+
+void Recorder::close_all() {
     close(window_entry_, &EntryStore::set_window_end);
     close(afk_entry_, &EntryStore::set_afk_end);
     close(watching_entry_, &EntryStore::set_watching_end);

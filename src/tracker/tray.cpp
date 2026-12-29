@@ -12,8 +12,8 @@ namespace tracker {
 namespace {
 
 constexpr const wchar_t* kWindowClass = L"DesktopTimeTrackerTray";
-constexpr const wchar_t* kName = L"Time Tracker";
-constexpr const wchar_t* kPausedName = L"Time Tracker (paused)";
+constexpr const wchar_t* kName = L"Time Tracker " TRACKER_VERSION;
+constexpr const wchar_t* kPausedName = L"Time Tracker " TRACKER_VERSION L" (paused)";
 constexpr UINT kIconMessage = WM_APP;
 constexpr UINT kIconId = 1;
 constexpr UINT_PTR kTimer = 1;

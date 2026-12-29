@@ -52,3 +52,19 @@ One difference: the deep, slow part of clang-tidy (`clang-analyzer`) skips test 
 1. Create one branch per feature or fix, named like `feat/timeline-zoom`.
 2. Open one pull request for it.
 3. Merge only when every check passes. Keep the individual commits.
+
+## Versions
+
+Versions are `MAJOR.MINOR.PATCH`. Each part is a whole number, so 0.10.0 comes after 0.9.0.
+
+| Part | Goes up when | Example |
+|---|---|---|
+| `MAJOR` | The app is ready for other people (1.0.0). After that, when an update breaks something users rely on | 0.9.0 to 1.0.0 |
+| `MINOR` | There is a new feature | 0.1.0 to 0.2.0 |
+| `PATCH` | Something is fixed | 0.2.0 to 0.2.1 |
+
+When one part goes up, the parts after it go back to 0. Changes the user can't notice, such as docs, tests or refactors, keep the version.
+
+1. In the feature or fix branch, change the version in `CMakeLists.txt`, the only place it is written.
+2. In the same branch, add the version to `CHANGELOG.md` with its date and one line per change: `Added`, `Changed`, `Fixed` or `Removed`. Reasons go in [Decisions](decisions.md).
+3. After merging, tag the commit on `main`: `git tag -a v0.2.0 -m "0.2.0"`, then `git push origin v0.2.0`.

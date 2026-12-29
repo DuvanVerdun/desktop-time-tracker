@@ -6,7 +6,7 @@ function Test-Style {
     $files = git ls-files --cached --others --exclude-standard 'src/*.cpp' 'src/*.h' 'tests/*.cpp' 'tests/*.h'
     Invoke-Tool clang-format --dry-run --Werror @files
 
-    $sources = @($files) + @(git ls-files --cached --others --exclude-standard 'ui/*.ts' 'ui/*.tsx')
+    $sources = @($files) + @(git ls-files --cached --others --exclude-standard 'ui/*.ts' 'ui/*.tsx' 'extension/*.js')
     $comments = Select-String -Path $sources -CaseSensitive -Pattern '(?<![:/"])//(?!/)', '/\*(?!\*)' |
         Where-Object { $_.Line -notmatch '// NOLINT(NEXTLINE)?\([a-z.,-]+\)$' }
     if ($comments) {

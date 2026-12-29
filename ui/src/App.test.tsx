@@ -1,23 +1,25 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { AppTotal, Block, Status } from "./api";
+import type { PlaceTotal, Block, Status } from "./api";
 import { App } from "./App";
 import { readTheme } from "./theme";
 import { dayRange, HOUR, periodRange } from "./time";
 
 const today = dayRange(Date.now()).start;
 let blocks: Block[];
-let totals: AppTotal[];
+let totals: PlaceTotal[];
 let status: Status;
 let calls: string[];
 
 function answer(path: string, options?: RequestInit): unknown {
   calls.push(`${options?.method ?? "GET"} ${path}`);
   if (path.startsWith("/api/timeline")) return { blocks };
-  if (path.startsWith("/api/totals")) return { apps: totals };
+  if (path.startsWith("/api/totals")) return { places: totals };
   if (path === "/api/import-activitywatch") return { imported: 1234 };
   if (path === "/api/paused") status = { ...status, paused: !status.paused };
   if (path === "/api/count-videos") status = { ...status, countVideos: !status.countVideos };
+  if (path === "/api/title-filters")
+    status = { ...status, ...(JSON.parse(options?.body as string) as Partial<Status>) };
   if (path.startsWith("/api/excluded-apps/")) {
     const app = decodeURIComponent(path.split("/").at(-1) ?? "");
     status = { ...status, excludedApps: options?.method === "PUT" ? [app] : [] };
@@ -30,22 +32,29 @@ beforeEach(() => {
   window.location.hash = "";
   localStorage.clear();
   totals = [
-    { app: "editor.exe", name: "Editor", total: 3 * HOUR },
-    { app: "player.exe", name: "Player", total: HOUR },
+    { app: "editor.exe", name: "Editor", website: "", total: 3 * HOUR },
+    { app: "player.exe", name: "Player", website: "", total: HOUR },
   ];
-  status = { paused: false, countVideos: true, excludedApps: [] };
+  status = {
+    paused: false,
+    countVideos: true,
+    excludedApps: [],
+    titleFilters: [],
+    addOnConnected: false,
+    addOnFolder: "C:\\App\\extension",
+  };
   blocks = [
     {
       start: today + HOUR,
       end: today + 2 * HOUR,
-      window: { app: "editor.exe", name: "Editor", title: "notes" },
+      window: { app: "editor.exe", name: "Editor", title: "notes", address: "", website: "" },
       watching: false,
     },
     { start: today + 2 * HOUR, end: today + 3 * HOUR, window: null, watching: false },
     {
       start: today + 3 * HOUR,
       end: today + 5 * HOUR,
-      window: { app: "player.exe", name: "Player", title: "film" },
+      window: { app: "player.exe", name: "Player", title: "film", address: "", website: "" },
       watching: true,
     },
   ];
@@ -75,13 +84,14 @@ test("shows ten apps and the rest as Other", async () => {
   totals = Array.from({ length: 12 }, (_, index) => ({
     app: `${String(index)}.exe`,
     name: `App ${String(index)}`,
+    website: "",
     total: HOUR,
   }));
   render(<App />);
   expect((await screen.findByRole("row", { name: /Other/ })).textContent).toBe("Other2h 0m17%");
   expect(screen.getAllByRole("row")).toHaveLength(11);
 
-  fireEvent.click(screen.getByRole("button", { name: "Show all 12 apps" }));
+  fireEvent.click(screen.getByRole("button", { name: "Show all 12" }));
   expect(screen.getAllByRole("row")).toHaveLength(12);
 });
 
@@ -130,8 +140,10 @@ test("stops tracking an app and tracks it again", async () => {
   expect(calls).toContain("PUT /api/excluded-apps/editor.exe");
 
   fireEvent.click(screen.getByRole("tab", { name: "Settings" }));
-  fireEvent.click(screen.getByRole("button", { name: "Track editor.exe again", hidden: true }));
-  await screen.findByText("Excluded apps (0)");
+  fireEvent.click(screen.getByRole("button", { name: "Remove editor.exe" }));
+  await waitFor(() => {
+    expect(screen.queryByText("editor.exe")).toBeNull();
+  });
 });
 
 test("shows time spent watching", async () => {
@@ -150,6 +162,49 @@ test("stops counting videos as watching", async () => {
     expect(box.checked).toBe(false);
   });
   expect(calls).toContain("PUT /api/count-videos");
+});
+
+test("adds and removes a title filter", async () => {
+  open("Settings");
+  const field = await screen.findByRole("textbox", { name: "Word to filter" });
+  fireEvent.change(field, { target: { value: " bank " } });
+  fireEvent.submit(field);
+  fireEvent.click(await screen.findByRole("button", { name: "Remove bank" }));
+
+  await waitFor(() => {
+    expect(screen.queryByText("bank")).toBeNull();
+  });
+});
+
+test("stops tracking a website by filtering its address", async () => {
+  blocks = [
+    {
+      start: today,
+      end: today + HOUR,
+      window: {
+        app: "chrome.exe",
+        name: "Chrome",
+        title: "News",
+        address: "https://news.com/a",
+        website: "news.com",
+      },
+      watching: false,
+    },
+  ];
+  open("Timeline");
+  fireEvent.click(await screen.findByRole("button", { name: /^news.com, News/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Stop tracking this website" }));
+  await screen.findByRole("button", { name: "Not tracked anymore" });
+  expect(status.titleFilters).toEqual(["news.com"]);
+});
+
+test("explains how to install the add-on until it works", async () => {
+  open("Settings");
+  await screen.findByText("C:\\App\\extension");
+  cleanup();
+  status = { ...status, addOnConnected: true };
+  open("Settings");
+  await screen.findByText(/The Chrome add-on is working/);
 });
 
 test("pauses tracking", async () => {

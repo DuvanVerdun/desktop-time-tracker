@@ -2,6 +2,12 @@
 
 What changed for the user in each version, newest first. The rules are in [Development](docs/development.md#versions).
 
+## 0.4.0 (2026-12-29)
+
+- Added: time per website in Chrome, with an add-on. Settings shows how to install it.
+- Added: private Chrome windows are never recorded while the add-on works.
+- Added: title filters. A window with one of your words in its title or address is not saved.
+
 ## 0.3.0 (2026-12-29)
 
 - Added: "Daily Totals", the time spent in each app for a day, week or month.

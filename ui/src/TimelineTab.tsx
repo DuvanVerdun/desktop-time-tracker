@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { excludeApp, getTimeline, type Status } from "./api";
+import { excludeApp, getTimeline, setTitleFilters, type Status } from "./api";
 import { Chart } from "./Chart";
 import { Details } from "./Details";
 import type { Mark } from "./lanes";
@@ -43,6 +43,10 @@ export function TimelineTab({ day, status, onChange }: Props) {
         <Details
           mark={selected}
           excluded={status?.excludedApps ?? []}
+          filters={status?.titleFilters ?? []}
+          onFilter={(website) => {
+            onChange(setTitleFilters([...(status?.titleFilters ?? []), website]));
+          }}
           onExclude={(app) => {
             onChange(excludeApp(app));
           }}

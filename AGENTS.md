@@ -40,6 +40,7 @@ The repository is public. Never commit tracked data, screenshots, secrets, or de
 
 - Write each fact once, in the doc that owns it. Link to it from anywhere else.
 - Update the docs in the same branch as the change.
+- Every feature or fix also updates the version and `CHANGELOG.md`, as described in [Versions](docs/development.md#versions).
 - Keep them short and in plain words.
 
 ## Explaining

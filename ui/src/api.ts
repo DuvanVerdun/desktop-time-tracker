@@ -4,6 +4,10 @@ export interface Window {
   /** The name people know the app by. */
   name: string;
   title: string;
+  /** The web page, without private parts. Empty if it is not a website. */
+  address: string;
+  /** The site of the web page, such as `github.com`. */
+  website: string;
 }
 
 /** One stretch of the day, in UTC milliseconds. Its window is null while the user was away. */
@@ -15,10 +19,11 @@ export interface Block {
   watching: boolean;
 }
 
-/** The active time spent in one app, in milliseconds. */
-export interface AppTotal {
+/** The active time spent in one app or website, in milliseconds. */
+export interface PlaceTotal {
   app: string;
   name: string;
+  website: string;
   total: number;
 }
 
@@ -27,6 +32,11 @@ export interface Status {
   paused: boolean;
   countVideos: boolean;
   excludedApps: string[];
+  /** Windows with one of these words in their title or address are not recorded. */
+  titleFilters: string[];
+  addOnConnected: boolean;
+  /** Where the Chrome add-on is on this PC. */
+  addOnFolder: string;
 }
 
 async function request<Body>(path: string, options?: RequestInit): Promise<Body> {
@@ -49,12 +59,12 @@ export async function getTimeline(from: number, to: number): Promise<Block[]> {
   return blocks;
 }
 
-/** Reads the time per app between two moments, longest first. */
-export async function getTotals(from: number, to: number): Promise<AppTotal[]> {
-  const { apps } = await request<{ apps: AppTotal[] }>(
+/** Reads the time per app and website between two moments, longest first. */
+export async function getTotals(from: number, to: number): Promise<PlaceTotal[]> {
+  const { places } = await request<{ places: PlaceTotal[] }>(
     `totals?from=${String(from)}&to=${String(to)}`,
   );
-  return apps;
+  return places;
 }
 
 /** Copies the last month from ActivityWatch and returns how many entries were added. */
@@ -88,4 +98,9 @@ export function excludeApp(app: string): Promise<Status> {
 /** Tracks an excluded app again. */
 export function includeApp(app: string): Promise<Status> {
   return request(`excluded-apps/${encodeURIComponent(app)}`, { method: "DELETE" });
+}
+
+/** Replaces the words that keep a window from being recorded. */
+export function setTitleFilters(titleFilters: string[]): Promise<Status> {
+  return request("title-filters", { method: "PUT", body: JSON.stringify({ titleFilters }) });
 }

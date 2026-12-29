@@ -312,8 +312,7 @@ nav.top {
   margin-right: auto;
 }
 
-.details li,
-.excluded li {
+.details li {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -396,16 +395,40 @@ nav.top {
   font-variant-numeric: tabular-nums;
 }
 
-.excluded summary {
-  cursor: pointer;
+.card ol {
+  margin: 8px 0 0;
+  padding-left: 20px;
 }
 
-.excluded p,
-.excluded form {
-  margin-top: 12px;
+.card ol li {
+  padding: 4px 0;
 }
 
-.excluded form {
+code {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--page);
+  overflow-wrap: anywhere;
+}
+
+.chips {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
+  margin-top: 12px;
+  list-style: none;
+}
+
+.chips li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.chips button {
+  border: 0;
+  background: none;
 }

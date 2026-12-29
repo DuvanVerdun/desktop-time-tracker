@@ -1,16 +1,16 @@
 import { useCallback, useState } from "react";
-import { getTotals, type AppTotal } from "./api";
-import { appColor } from "./apps";
+import { getTotals, type PlaceTotal } from "./api";
+import { placeColor, placeName, placeOf } from "./apps";
 import { formatDuration, type Range } from "./time";
 import { useLive } from "./useLive";
 
-const APPS_SHOWN = 10;
+const PLACES_SHOWN = 10;
 
 interface Props {
   range: Range;
 }
 
-function sum(totals: AppTotal[]): number {
+function sum(totals: PlaceTotal[]): number {
   return totals.reduce((all, { total }) => all + total, 0);
 }
 
@@ -18,7 +18,7 @@ function formatShare(share: number): string {
   return share < 0.01 ? "<1%" : `${String(Math.round(share * 100))}%`;
 }
 
-/** The tab that shows how long each app was used. */
+/** The tab that shows how long each app and website was used. */
 export function TotalsTab({ range }: Props) {
   const { start, end } = range;
   const { data, error } = useLive(useCallback(() => getTotals(start, end), [start, end]));
@@ -34,7 +34,7 @@ export function TotalsTab({ range }: Props) {
   if (data.length === 0) return <p className="empty">Nothing was recorded in this time.</p>;
 
   const active = sum(data);
-  const hidden = data.slice(APPS_SHOWN);
+  const hidden = data.slice(PLACES_SHOWN);
   const longest = Math.max(data[0]?.total ?? 0, showAll ? 0 : sum(hidden));
   const row = (key: string, name: string, color: string, total: number) => (
     <tr key={key}>
@@ -59,10 +59,10 @@ export function TotalsTab({ range }: Props) {
       </p>
       <table className="totals">
         <tbody>
-          {(showAll ? data : data.slice(0, APPS_SHOWN)).map(({ app, name, total }) =>
-            row(app, name, appColor(app), total),
+          {(showAll ? data : data.slice(0, PLACES_SHOWN)).map((place) =>
+            row(placeOf(place), placeName(place), placeColor(placeOf(place)), place.total),
           )}
-          {!showAll && hidden.length > 0 && row("Other apps", "Other", "var(--away)", sum(hidden))}
+          {!showAll && hidden.length > 0 && row("other", "Other", "var(--away)", sum(hidden))}
         </tbody>
       </table>
       {hidden.length > 0 && (
@@ -72,7 +72,7 @@ export function TotalsTab({ range }: Props) {
             setShowAll(!showAll);
           }}
         >
-          {showAll ? "Show fewer apps" : `Show all ${String(data.length)} apps`}
+          {showAll ? "Show fewer" : `Show all ${String(data.length)}`}
         </button>
       )}
     </section>

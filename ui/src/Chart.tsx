@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { Block } from "./api";
-import { appColor } from "./apps";
+import { placeColor, placeOf } from "./apps";
 import { toLanes, toMarks, watchingTime, type Mark } from "./lanes";
 import { formatDuration, formatTime, ticks, type Range } from "./time";
 import { pan, zoom } from "./view";
@@ -36,7 +36,7 @@ function describe(name: string, mark: Mark): string {
     .join("\n");
 }
 
-/** The timeline: the whole day on top, and one zoomable row per app. */
+/** The timeline: the whole day on top, and one zoomable row per app or website. */
 export function Chart({ blocks, day, view, selected, onView, onSelect }: Props) {
   const plot = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; view: Range; moved: boolean } | null>(null);
@@ -148,8 +148,12 @@ export function Chart({ blocks, day, view, selected, onView, onSelect }: Props) 
         <div className="names">
           <div className="axis" />
           {shown.map((lane) => (
-            <div key={lane.app ?? ""} className="name" title={lane.app ?? "Away from the keyboard"}>
-              <span className="swatch" style={{ background: appColor(lane.app) }} />
+            <div
+              key={lane.place ?? ""}
+              className="name"
+              title={lane.place ?? "Away from the keyboard"}
+            >
+              <span className="swatch" style={{ background: placeColor(lane.place) }} />
               {lane.name}
             </div>
           ))}
@@ -193,12 +197,13 @@ export function Chart({ blocks, day, view, selected, onView, onSelect }: Props) 
             />
           ))}
           {shown.map((lane) => (
-            <div key={lane.app ?? ""} className="lane">
+            <div key={lane.place ?? ""} className="lane">
               {toMarks(lane.blocks, view, perPixel * SMALLEST_MARK_PX).map((mark) => {
                 const text = describe(lane.name, mark);
+                const chosen = selected?.blocks[0]?.window;
                 const isSelected =
                   selected?.start === mark.start &&
-                  selected.blocks[0]?.window?.app === mark.blocks[0]?.window?.app;
+                  (chosen ? placeOf(chosen) : null) === lane.place;
                 return (
                   <button
                     key={mark.start}
@@ -207,7 +212,7 @@ export function Chart({ blocks, day, view, selected, onView, onSelect }: Props) 
                     }
                     aria-label={text.replaceAll("\n", ", ")}
                     aria-pressed={isSelected}
-                    style={{ ...place(mark, view), backgroundColor: appColor(lane.app) }}
+                    style={{ ...place(mark, view), backgroundColor: placeColor(lane.place) }}
                     onPointerMove={(event) => {
                       if (!drag.current?.moved || event.buttons === 0)
                         setTip({ text, x: event.clientX, y: event.clientY });
@@ -233,7 +238,7 @@ export function Chart({ blocks, day, view, selected, onView, onSelect }: Props) 
             setShowAll(!showAll);
           }}
         >
-          {showAll ? "Show fewer apps" : `Show all ${String(lanes.length)} rows`}
+          {showAll ? "Show fewer rows" : `Show all ${String(lanes.length)} rows`}
         </button>
       )}
       {tip && (

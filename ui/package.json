@@ -5,8 +5,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "format": "prettier --write .",
-    "check": "tsc --noEmit && eslint . --max-warnings 0 && prettier --check . && vitest run"
+    "format": "prettier --write . ../extension",
+    "check": "tsc --noEmit && eslint . --max-warnings 0 && prettier --check . ../extension && vitest run"
   },
   "dependencies": {
     "react": "^19.3.1",

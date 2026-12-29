@@ -1,9 +1,10 @@
 import type { Block } from "./api";
+import { placeName, placeOf } from "./apps";
 import type { Range } from "./time";
 
-/** All the blocks of one app. The app is null for time away. */
+/** All the blocks of one app or website. The place is null for time away. */
 export interface Lane {
-  app: string | null;
+  place: string | null;
   name: string;
   blocks: Block[];
   total: number;
@@ -14,23 +15,23 @@ export interface Mark extends Range {
   blocks: Block[];
 }
 
-/** Groups blocks by app, most used first, with time away at the end. */
+/** Groups blocks by app and website, most used first, with time away at the end. */
 export function toLanes(blocks: Block[]): Lane[] {
   const lanes = new Map<string | null, Lane>();
   for (const block of blocks) {
-    const app = block.window?.app ?? null;
-    const lane = lanes.get(app) ?? {
-      app,
-      name: block.window?.name ?? "Away",
+    const place = block.window && placeOf(block.window);
+    const lane = lanes.get(place) ?? {
+      place,
+      name: block.window ? placeName(block.window) : "Away",
       blocks: [],
       total: 0,
     };
     lane.blocks.push(block);
     lane.total += block.end - block.start;
-    lanes.set(app, lane);
+    lanes.set(place, lane);
   }
   return [...lanes.values()].sort(
-    (a, b) => Number(a.app === null) - Number(b.app === null) || b.total - a.total,
+    (a, b) => Number(a.place === null) - Number(b.place === null) || b.total - a.total,
   );
 }
 

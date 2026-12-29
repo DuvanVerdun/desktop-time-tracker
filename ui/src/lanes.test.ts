@@ -5,7 +5,7 @@ import { titleTimes, toLanes, toMarks } from "./lanes";
 const block = (start: number, end: number, app: string | null, title = ""): Block => ({
   start,
   end,
-  window: app === null ? null : { app, name: app, title },
+  window: app === null ? null : { app, name: app, title, address: "", website: "" },
   watching: false,
 });
 
@@ -16,10 +16,22 @@ test("lanes are sorted by use, with time away last", () => {
     block(100, 130, "b.exe"),
     block(130, 135, "a.exe"),
   ]);
-  expect(lanes.map(({ app, total }) => [app, total])).toEqual([
+  expect(lanes.map(({ place, total }) => [place, total])).toEqual([
     ["b.exe", 30],
     ["a.exe", 15],
     [null, 90],
+  ]);
+});
+
+test("a browser has one lane per website", () => {
+  const page = (start: number, website: string): Block => ({
+    ...block(start, start + 5, null),
+    window: { app: "chrome.exe", name: "Chrome", title: "", address: "", website },
+  });
+  const lanes = toLanes([page(0, "a.com"), page(5, ""), page(10, "a.com")]);
+  expect(lanes.map(({ place, name }) => [place, name])).toEqual([
+    ["a.com", "a.com"],
+    ["chrome.exe", "Chrome"],
   ]);
 });
 

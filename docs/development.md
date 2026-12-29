@@ -17,7 +17,7 @@ Exit the app before building it. Run commands from the project folder in PowerSh
 | Goal | Command |
 |---|---|
 | Set up a new copy (once) | `git config core.hooksPath .githooks` |
-| Build the app into `build\app` | `powershell -ExecutionPolicy Bypass -File scripts\build.ps1` |
+| Build the app and the Chrome add-on into `build\app` | `powershell -ExecutionPolicy Bypass -File scripts\build.ps1` |
 | Run every check | `powershell -ExecutionPolicy Bypass -File scripts\check.ps1` |
 | Run one part (`style`, `cpp` or `ui`) | Add its name to the command above |
 | Work on the page with instant changes, while the app runs | `npm --prefix ui run dev` |
@@ -28,6 +28,8 @@ CMake downloads the C++ libraries, at the exact versions listed in `cmake/depend
 ## Checks
 
 They run before each commit (`.githooks`) and again on GitHub for each pull request (`.github/workflows`). If one fails, the commit or merge is blocked.
+
+The Chrome add-on has only the format check. Try changes to it in Chrome.
 
 One difference: the deep, slow part of clang-tidy (`clang-analyzer`) skips test files on your PC and covers them on GitHub.
 

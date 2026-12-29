@@ -4,6 +4,7 @@ Newest first. To change a decision, add a new entry and mark the old one "Replac
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-29 | "Start with Windows" is a switch in the tray menu, off at first | The user decides, and it needs no installer or administrator rights |
 | 2026-12-28 | cpp-httplib for the server and nlohmann/json for its data | Small, popular, and only need their header files |
 | 2026-12-28 | One row per app in the timeline | Shows where the time went at a glance, without relying on colors |
 | 2026-12-28 | Our own project, not a port of [ActivityWatch](https://github.com/ActivityWatch/activitywatch) or [Dayflow](https://github.com/JerryZLiu/Dayflow) | We learn from both, but want our own design and a simpler experience |

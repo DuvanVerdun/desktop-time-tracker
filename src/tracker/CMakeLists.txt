@@ -1,4 +1,4 @@
-add_library(tracker_parts STATIC sampler.cpp text.cpp tray.cpp windows_error.cpp)
+add_library(tracker_parts STATIC autostart.cpp sampler.cpp text.cpp tray.cpp windows_error.cpp)
 target_link_libraries(tracker_parts PUBLIC core PRIVATE wtsapi32)
 use_quality(tracker_parts)
 

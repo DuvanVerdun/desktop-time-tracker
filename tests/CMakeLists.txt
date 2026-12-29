@@ -15,5 +15,7 @@ add_unit_tests(core_tests
     SOURCES core/controls_test.cpp core/recorder_test.cpp core/time_range_test.cpp core/timeline_test.cpp
     LIBRARIES core)
 add_unit_tests(db_tests SOURCES db/database_test.cpp LIBRARIES db sqlite3)
-add_unit_tests(tracker_tests SOURCES tracker/sampler_test.cpp tracker/text_test.cpp LIBRARIES tracker_parts)
+add_unit_tests(tracker_tests
+    SOURCES tracker/autostart_test.cpp tracker/sampler_test.cpp tracker/text_test.cpp
+    LIBRARIES tracker_parts)
 add_unit_tests(server_tests SOURCES server/server_test.cpp LIBRARIES server web_libraries)

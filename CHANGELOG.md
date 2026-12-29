@@ -2,6 +2,13 @@
 
 What changed for the user in each version, newest first. The rules are in [Development](docs/development.md#versions).
 
+## 0.6.0 (2026-12-29)
+
+- Added: click a block to change its category, with undo.
+- Added: label time away, such as "lunch", with undo.
+- Added: delete everything recorded in a time range. It asks first, and can't be undone.
+- Added: search by app, title, address or label. Click a result to see it in the timeline.
+
 ## 0.5.0 (2026-12-29)
 
 - Added: categories. "Daily Totals" shows the time in Work, Learning, Communication, Entertainment, Utilities and "Other".

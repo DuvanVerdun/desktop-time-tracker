@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { Block } from "./api";
-import { placeColor, placeOf } from "./apps";
-import { toLanes, toMarks, watchingTime, type Mark } from "./lanes";
+import { placeColor } from "./apps";
+import { toLanes, toMarks, watchingTime, type Mark, type Selection } from "./lanes";
 import { formatDuration, formatTime, ticks, type Range } from "./time";
 import { pan, zoom } from "./view";
 
@@ -14,9 +14,9 @@ interface Props {
   blocks: Block[];
   day: Range;
   view: Range;
-  selected: Mark | null;
+  selected: Selection | null;
   onView: (view: Range) => void;
-  onSelect: (mark: Mark | null) => void;
+  onSelect: (selection: Selection | null) => void;
 }
 
 function place(range: Range, view: Range): CSSProperties {
@@ -31,7 +31,8 @@ function describe(name: string, mark: Mark): string {
   const title = titles.size === 1 ? mark.blocks[0]?.window?.title : `${String(titles.size)} titles`;
   const times = `${formatTime(mark.start)} to ${formatTime(mark.end)}`;
   const watching = watchingTime(mark.blocks) > 0 && "Watching";
-  return [name, title, watching, times, formatDuration(mark.end - mark.start)]
+  const label = mark.blocks[0]?.label;
+  return [name, title, label, watching, times, formatDuration(mark.end - mark.start)]
     .filter(Boolean)
     .join("\n");
 }
@@ -200,10 +201,7 @@ export function Chart({ blocks, day, view, selected, onView, onSelect }: Props) 
             <div key={lane.place ?? ""} className="lane">
               {toMarks(lane.blocks, view, perPixel * SMALLEST_MARK_PX).map((mark) => {
                 const text = describe(lane.name, mark);
-                const chosen = selected?.blocks[0]?.window;
-                const isSelected =
-                  selected?.start === mark.start &&
-                  (chosen ? placeOf(chosen) : null) === lane.place;
+                const isSelected = selected?.start === mark.start && selected.place === lane.place;
                 return (
                   <button
                     key={mark.start}
@@ -221,7 +219,12 @@ export function Chart({ blocks, day, view, selected, onView, onSelect }: Props) 
                       setTip(null);
                     }}
                     onClick={() => {
-                      if (!drag.current?.moved) onSelect(isSelected ? null : mark);
+                      if (!drag.current?.moved)
+                        onSelect(
+                          isSelected
+                            ? null
+                            : { place: lane.place, start: mark.start, end: mark.end },
+                        );
                       drag.current = null;
                     }}
                   />

@@ -2,7 +2,9 @@ import { describe, expect, test } from "vitest";
 import {
   dayRange,
   describePeriod,
+  formatMoment,
   periodRange,
+  readTime,
   formatDuration,
   fromDateInput,
   HOUR,
@@ -60,4 +62,14 @@ test("a week goes from Monday to Sunday, and a month from its first day", () => 
   const lastMonth = periodRange(sunday, "month", -1);
   expect(lastMonth.end).toBe(new Date(2026, 2, 1).getTime());
   expect(describePeriod(lastMonth, "month")).toBe("February 2026");
+});
+
+test("reads a time of a day, where the last midnight is its end", () => {
+  const day = dayRange(noon);
+  expect(readTime(day, "12:00")).toBe(noon);
+  expect(readTime(day, "00:00:01")).toBe(day.start + 1000);
+  expect(readTime(day, "00:00")).toBe(day.start);
+  expect(readTime(day, "00:00:00", true)).toBe(day.end);
+  expect(readTime(day, "")).toBeNull();
+  expect(formatMoment(noon)).toBe("31 Jan, 12:00");
 });

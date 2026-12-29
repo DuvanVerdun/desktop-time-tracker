@@ -21,6 +21,12 @@ export function pan(view: Range, by: number, limits: Range): Range {
   return keepInside(view.start + by, view.end - view.start, limits);
 }
 
+/** Shows a range with half an hour around it. */
+export function viewAround(range: Range, limits: Range): Range {
+  const start = range.start - 30 * MINUTE;
+  return keepInside(start, range.end + 30 * MINUTE - start, limits);
+}
+
 /** Returns the hours that have activity, or the whole day if there is none. */
 export function fitTo(blocks: Block[], day: Range): Range {
   const first = blocks[0];

@@ -3,7 +3,9 @@
 #include <filesystem>
 #include <memory>
 
+#include "activitywatch/history.h"
 #include "core/controls.h"
+#include "core/recorder.h"
 #include "db/database.h"
 
 namespace server {
@@ -15,12 +17,14 @@ class Server {
     static constexpr int kDefaultPort = 5717;
 
     /// Starts answering requests on its own thread.
-    /// The database and controls must outlive the server.
+    /// The database, controls and recorder must outlive the server.
     /// @param web_folder The built page. The server only gives data if it doesn't exist.
     /// @param port Zero picks any free port.
+    /// @param activitywatch_port Where ActivityWatch answers.
     /// @throws std::runtime_error if the port is taken.
-    Server(db::Database& database, core::Controls& controls,
-           const std::filesystem::path& web_folder, int port = kDefaultPort);
+    Server(db::Database& database, core::Controls& controls, core::Recorder& recorder,
+           const std::filesystem::path& web_folder, int port = kDefaultPort,
+           int activitywatch_port = activitywatch::kDefaultPort);
 
     /// Stops answering requests.
     ~Server();

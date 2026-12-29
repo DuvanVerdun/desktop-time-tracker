@@ -138,7 +138,7 @@ void Tray::show_icon(DWORD change) {
 
 void Tray::show_menu() {
     const std::unique_ptr<std::remove_pointer_t<HMENU>, MenuDestroyer> menu(CreatePopupMenu());
-    AppendMenuW(menu.get(), MF_STRING, kOpenTimeline, L"Open timeline");
+    AppendMenuW(menu.get(), MF_STRING, kOpenTimeline, L"Open Time Tracker");
     AppendMenuW(menu.get(), MF_STRING, kTogglePause,
                 controls_->paused() ? L"Resume tracking" : L"Pause tracking");
     AppendMenuW(menu.get(), MF_SEPARATOR, 0, nullptr);

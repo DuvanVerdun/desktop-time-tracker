@@ -20,6 +20,31 @@ class DatabaseError : public std::runtime_error {
 /// Throws a DatabaseError with SQLite's description of its last problem.
 [[noreturn]] void throw_last_error(sqlite3* connection);
 
+/// Changes that are saved together or not at all.
+class Transaction {
+  public:
+    /// @throws DatabaseError if another transaction is open.
+    explicit Transaction(sqlite3* connection);
+
+    /// Undoes the changes unless they were saved.
+    ~Transaction();
+    Transaction(const Transaction&) = delete;
+    Transaction& operator=(const Transaction&) = delete;
+    Transaction(Transaction&&) = delete;
+    Transaction& operator=(Transaction&&) = delete;
+
+    /// Saves the changes.
+    void commit();
+
+  private:
+    sqlite3* connection_;
+    bool open_ = true;
+};
+
+/// Runs SQL that has no values and no results.
+/// @throws DatabaseError if it fails.
+void execute(sqlite3* connection, const char* sql);
+
 /// One SQL command and its values. It is freed automatically.
 class Statement {
   public:

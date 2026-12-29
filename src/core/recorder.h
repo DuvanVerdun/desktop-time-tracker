@@ -1,6 +1,8 @@
 #pragma once
 
 #include <chrono>
+#include <functional>
+#include <mutex>
 #include <optional>
 
 #include "core/controls.h"
@@ -19,7 +21,7 @@ struct Sample {
     bool video = false;
 };
 
-/// Turns samples into saved window, AFK and watching entries.
+/// Turns samples into saved window, AFK and watching entries. Safe to use from several threads.
 class Recorder {
   public:
     /// Time without input or video before the user counts as AFK.
@@ -40,6 +42,10 @@ class Recorder {
     /// Saves and closes the current entries. Call it before the program ends.
     void finish();
 
+    /// Changes what was already saved while nothing is being recorded. The current entries are
+    /// closed first, so they can't undo the change by growing.
+    void change_history(const std::function<void()>& change);
+
   private:
     struct Open {
         EntryId id;
@@ -48,6 +54,7 @@ class Recorder {
     };
     using SetEnd = void (EntryStore::*)(EntryId, TimePoint);
 
+    void close_all();
     [[nodiscard]] bool may_track(const Sample& sample) const;
     void record_window(const Sample& sample);
     void record_watching(const Sample& sample);
@@ -55,6 +62,7 @@ class Recorder {
     void grow(Open& entry, TimePoint end, SetEnd set_end);
     void close(std::optional<Open>& entry, SetEnd set_end);
 
+    std::mutex mutex_;
     EntryStore* store_;
     const Controls* controls_;
     std::optional<TimePoint> tracking_since_;

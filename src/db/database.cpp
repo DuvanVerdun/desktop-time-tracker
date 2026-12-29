@@ -59,14 +59,8 @@ Database::Database(const std::filesystem::path& file) {
     if (result != SQLITE_OK) {
         throw_last_error(connection);
     }
-    execute("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;");
+    execute(connection, "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;");
     upgrade();
-}
-
-void Database::execute(const char* sql) {
-    if (sqlite3_exec(connection_.get(), sql, nullptr, nullptr, nullptr) != SQLITE_OK) {
-        throw_last_error(connection_.get());
-    }
 }
 
 void Database::upgrade() {
@@ -77,9 +71,11 @@ void Database::upgrade() {
         throw DatabaseError("The database was made by a newer version of the app.");
     }
     for (std::size_t next = version; next < kUpgrades.size(); ++next) {
-        const std::string sql = std::string("BEGIN;") + kUpgrades.at(next) +
-                                "PRAGMA user_version = " + std::to_string(next + 1) + ";COMMIT;";
-        execute(sql.c_str());
+        Transaction transaction(connection_.get());
+        const std::string sql =
+            std::string(kUpgrades.at(next)) + "PRAGMA user_version = " + std::to_string(next + 1);
+        execute(connection_.get(), sql.c_str());
+        transaction.commit();
     }
 }
 
@@ -163,6 +159,25 @@ std::vector<core::TimeRange> Database::watching(const core::TimeRange& range) co
         "SELECT start_ms, end_ms FROM watching_entries "
         "WHERE end_ms > ? AND start_ms < ? ORDER BY start_ms",
         range);
+}
+
+std::optional<core::TimePoint> Database::first_entry() const {
+    Statement row(connection_.get(),
+                  "SELECT min(start_ms) FROM (SELECT start_ms FROM window_entries "
+                  "UNION ALL SELECT start_ms FROM afk_entries) HAVING count(*) > 0");
+    return row.step() ? std::optional(from_ms(row.integer(0))) : std::nullopt;
+}
+
+void Database::add_history(std::span<const core::WindowEntry> windows,
+                           std::span<const core::TimeRange> afk) {
+    Transaction transaction(connection_.get());
+    for (const core::WindowEntry& entry : windows) {
+        add_window(entry);
+    }
+    for (const core::TimeRange& stretch : afk) {
+        add_afk(stretch);
+    }
+    transaction.commit();
 }
 
 bool Database::counts_videos() const {

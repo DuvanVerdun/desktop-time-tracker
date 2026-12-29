@@ -27,7 +27,8 @@ class ServerTest : public testing::Test {
 
     db::Database database{":memory:"};
     core::Controls controls{{"secret.exe"}};
-    Server server{database, controls, "no-page-here", 0};
+    core::Recorder recorder{database, controls};
+    Server server{database, controls, recorder, "no-page-here", 0};
     httplib::Client client{"127.0.0.1", server.port()};
 };
 
@@ -40,10 +41,37 @@ TEST_F(ServerTest, GivesTheTimeline) {
 
     EXPECT_EQ(status_of(result), 200);
     EXPECT_EQ(body_of(result), json::parse(R"({"blocks": [
-        {"start": 50, "end": 55, "window": {"app": "editor.exe", "title": "ñ"}, "watching": false},
-        {"start": 55, "end": 60, "window": {"app": "editor.exe", "title": "ñ"}, "watching": true},
+        {"start": 50, "end": 55, "watching": false,
+         "window": {"app": "editor.exe", "name": "Editor", "title": "ñ"}},
+        {"start": 55, "end": 60, "watching": true,
+         "window": {"app": "editor.exe", "name": "Editor", "title": "ñ"}},
         {"start": 60, "end": 70, "window": null, "watching": false}
     ]})"));
+}
+
+TEST_F(ServerTest, GivesTheTotalsWithoutTimeAway) {
+    database.add_window({.range = range(0, 100), .window = {.app = "code.exe", .title = "a"}});
+    database.add_window({.range = range(100, 300), .window = {.app = "b.exe", .title = ""}});
+    database.add_afk(range(60, 100));
+
+    EXPECT_EQ(body_of(client.Get("/api/totals?from=0&to=200")), json::parse(R"({"apps": [
+        {"app": "b.exe", "name": "B", "total": 100},
+        {"app": "code.exe", "name": "VS Code", "total": 60}
+    ]})"));
+    EXPECT_EQ(status_of(client.Get("/api/totals?from=2&to=1")), 400);
+}
+
+TEST_F(ServerTest, SaysWhenActivityWatchIsNotRunning) {
+    httplib::Server unused;
+    const int free_port = unused.bind_to_any_port("127.0.0.1");
+    unused.stop();
+    const Server other(database, controls, recorder, "", 0, free_port);
+    httplib::Client other_client("127.0.0.1", other.port());
+
+    const auto result = other_client.Post("/api/import-activitywatch");
+
+    EXPECT_EQ(status_of(result), 502);
+    EXPECT_EQ(body_of(result).at("error"), "ActivityWatch isn't running. Open it and try again.");
 }
 
 TEST_F(ServerTest, RefusesTimesItCannotRead) {
@@ -93,7 +121,8 @@ TEST_F(ServerTest, RefusesOtherWebsites) {
 }
 
 TEST_F(ServerTest, ReportsAPortThatIsTaken) {
-    EXPECT_THROW(const Server second(database, controls, "", server.port()), std::runtime_error);
+    EXPECT_THROW(const Server second(database, controls, recorder, "", server.port()),
+                 std::runtime_error);
 }
 
 }

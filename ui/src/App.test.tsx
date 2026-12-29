@@ -1,23 +1,32 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { PlaceTotal, Block, Status } from "./api";
+import type { Category, Totals, Block, Status } from "./api";
 import { App } from "./App";
 import { readTheme } from "./theme";
 import { dayRange, HOUR, periodRange } from "./time";
 
 const today = dayRange(Date.now()).start;
 let blocks: Block[];
-let totals: PlaceTotal[];
+let categories: Category[];
+let totals: Totals["places"];
 let status: Status;
 let calls: string[];
 
 function answer(path: string, options?: RequestInit): unknown {
   calls.push(`${options?.method ?? "GET"} ${path}`);
   if (path.startsWith("/api/timeline")) return { blocks };
-  if (path.startsWith("/api/totals")) return { places: totals };
+  if (path.startsWith("/api/totals"))
+    return {
+      places: totals,
+      categories: [
+        { id: 1, total: 3 * HOUR },
+        { id: 0, total: HOUR },
+      ],
+    };
   if (path === "/api/import-activitywatch") return { imported: 1234 };
   if (path === "/api/paused") status = { ...status, paused: !status.paused };
   if (path === "/api/count-videos") status = { ...status, countVideos: !status.countVideos };
+  if (path.startsWith("/api/categor")) return { categories };
   if (path === "/api/title-filters")
     status = { ...status, ...(JSON.parse(options?.body as string) as Partial<Status>) };
   if (path.startsWith("/api/excluded-apps/")) {
@@ -31,6 +40,10 @@ beforeEach(() => {
   calls = [];
   window.location.hash = "";
   localStorage.clear();
+  categories = [
+    { id: 1, name: "Work", rules: [{ id: 9, kind: "app", value: "Editor" }] },
+    { id: 2, name: "Fun", rules: [] },
+  ];
   totals = [
     { app: "editor.exe", name: "Editor", website: "", total: 3 * HOUR },
     { app: "player.exe", name: "Player", website: "", total: HOUR },
@@ -49,13 +62,15 @@ beforeEach(() => {
       end: today + 2 * HOUR,
       window: { app: "editor.exe", name: "Editor", title: "notes", address: "", website: "" },
       watching: false,
+      category: 1,
     },
-    { start: today + 2 * HOUR, end: today + 3 * HOUR, window: null, watching: false },
+    { start: today + 2 * HOUR, end: today + 3 * HOUR, window: null, watching: false, category: 1 },
     {
       start: today + 3 * HOUR,
       end: today + 5 * HOUR,
       window: { app: "player.exe", name: "Player", title: "film", address: "", website: "" },
       watching: true,
+      category: 0,
     },
   ];
   vi.stubGlobal("fetch", (path: string, options?: RequestInit) =>
@@ -88,11 +103,13 @@ test("shows ten apps and the rest as Other", async () => {
     total: HOUR,
   }));
   render(<App />);
-  expect((await screen.findByRole("row", { name: /Other/ })).textContent).toBe("Other2h 0m17%");
-  expect(screen.getAllByRole("row")).toHaveLength(11);
+  expect((await screen.findAllByRole("row", { name: /Other/ })).at(-1)?.textContent).toBe(
+    "Other2h 0m17%",
+  );
+  expect(screen.getAllByRole("row")).toHaveLength(13);
 
   fireEvent.click(screen.getByRole("button", { name: "Show all 12" }));
-  expect(screen.getAllByRole("row")).toHaveLength(12);
+  expect(screen.getAllByRole("row")).toHaveLength(14);
 });
 
 test("shows the totals of a week and a month", async () => {
@@ -128,6 +145,7 @@ test("shows a block's details after a click", async () => {
 
   const details = screen.getByRole("region", { name: "Details" });
   expect(details.textContent).toContain("notes");
+  expect(details.textContent).toContain("Work");
   expect(details.textContent).toContain("1h 0m");
 });
 
@@ -189,6 +207,7 @@ test("stops tracking a website by filtering its address", async () => {
         website: "news.com",
       },
       watching: false,
+      category: 1,
     },
   ];
   open("Timeline");
@@ -205,6 +224,40 @@ test("explains how to install the add-on until it works", async () => {
   status = { ...status, addOnConnected: true };
   open("Settings");
   await screen.findByText(/The Chrome add-on is working/);
+});
+
+test("shows the time of each category", async () => {
+  render(<App />);
+  expect((await screen.findByRole("row", { name: /Work/ })).textContent).toBe("Work3h 0m75%");
+});
+
+test("changes categories and rules", async () => {
+  vi.stubGlobal("confirm", () => true);
+  open("Categories");
+  const work = within(await screen.findByRole("region", { name: "Work" }));
+  const name = work.getByRole("textbox", { name: "Category name" });
+  fireEvent.blur(name, { target: { value: "Job" } });
+  fireEvent.change(work.getByRole("combobox"), { target: { value: "website" } });
+  const rule = work.getByRole("textbox", { name: "Rule for Work" });
+  fireEvent.change(rule, { target: { value: "example.com" } });
+  fireEvent.submit(rule);
+  fireEvent.click(work.getByRole("button", { name: "Remove Editor" }));
+  fireEvent.click(work.getByRole("button", { name: "Delete" }));
+  const added = screen.getByRole("textbox", { name: "New category" });
+  fireEvent.change(added, { target: { value: "Sport" } });
+  fireEvent.submit(added);
+
+  await waitFor(() => {
+    expect(calls).toEqual(
+      expect.arrayContaining([
+        "PUT /api/categories/1",
+        "POST /api/categories/1/rules",
+        "DELETE /api/category-rules/9",
+        "DELETE /api/categories/1",
+        "POST /api/categories",
+      ]),
+    );
+  });
 });
 
 test("pauses tracking", async () => {

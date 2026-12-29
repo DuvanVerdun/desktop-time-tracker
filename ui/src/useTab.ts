@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 /** The tabs of the page, in order. */
-export const TABS = ["Daily Totals", "Timeline", "Settings"] as const;
+export const TABS = ["Daily Totals", "Timeline", "Categories", "Settings"] as const;
 
 /** One tab of the page. */
 export type Tab = (typeof TABS)[number];

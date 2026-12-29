@@ -12,7 +12,7 @@ Windows -> tracker -> core -> db (SQLite file)
 
 | Folder | Job | May use |
 |---|---|---|
-| `src/core` | Rules: joining samples, AFK, watching, pause, exclusions, filters, websites, totals | Nothing else |
+| `src/core` | Rules: joining samples, AFK, watching, pause, exclusions, filters, websites, categories, totals | Nothing else |
 | `src/activitywatch` | Reads the history of the ActivityWatch on this PC | `core` |
 | `src/db` | Saves and reads entries | `core` |
 | `src/server` | Gives the page its data (JSON over HTTP) | `core`, `db`, `activitywatch` |
@@ -50,6 +50,17 @@ Chrome never shows private windows to the add-on. If Chrome is in front but the 
 
 Known limits: without the add-on, private windows look like any other Chrome window and are recorded. If only some Chrome profiles have it, windows of the others count as private.
 
+## Categories
+
+Each window entry has one category, found by rules when it is read:
+
+1. A title rule matches a part of the title.
+2. If none matches, a website rule matches a site and everything under it. The longest one wins.
+3. If none matches, an app rule matches the app by its program name or the name shown on the page.
+4. If none matches, the category is "Other".
+
+The same rule can't be in two categories: adding it to one takes it from the other. The first categories are in the upgrade steps of `src/db/database.cpp`.
+
 ## Pause, excluded apps and title filters
 
 All take effect with the next sample. A title filter is a word: a window is dropped if its title or address contains it, ignoring case. The user can pause from the tray or the page, and pausing ends when the program restarts. Excluded apps and filters are changed on the page and saved in the database. Apps are matched by program name, ignoring case. What was already saved stays.
@@ -79,13 +90,17 @@ The tray menu adds or removes the program in the current user's `Run` list in th
 | Request | Job |
 |---|---|
 | `GET /api/timeline?from=&to=` | Blocks between two times, with AFK and watching time already applied |
-| `GET /api/totals?from=&to=` | Active time per app and website between two times |
+| `GET /api/totals?from=&to=` | Active time per category, app and website between two times |
 | `POST /api/import-activitywatch` | Import from ActivityWatch |
 | `GET /api/status` | What is recorded now, and whether the add-on works |
 | `PUT /api/paused` | Pause or resume |
 | `PUT /api/count-videos` | Turn "Watching" on or off |
 | `PUT` or `DELETE /api/excluded-apps/<app>` | Exclude an app, or track it again |
 | `PUT /api/title-filters` | Replace the filtered words |
+| `GET` or `POST /api/categories` | Read the categories, or make one |
+| `PUT` or `DELETE /api/categories/<id>` | Rename or delete a category |
+| `POST /api/categories/<id>/rules` | Add a rule |
+| `DELETE /api/category-rules/<id>` | Delete a rule |
 | `PUT /api/page` | The page in front, sent by the add-on |
 
 Everything else is a file of the page. The address is `http://localhost:5717`.

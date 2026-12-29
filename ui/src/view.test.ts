@@ -27,8 +27,8 @@ test("pan stops at the edges of the day", () => {
 
 test("fitTo shows the hours with activity", () => {
   const blocks: Block[] = [
-    { start: 9.4 * HOUR, end: 10 * HOUR, window: null, watching: false },
-    { start: 12 * HOUR, end: 12.2 * HOUR, window: null, watching: false },
+    { start: 9.4 * HOUR, end: 10 * HOUR, window: null, watching: false, category: 0 },
+    { start: 12 * HOUR, end: 12.2 * HOUR, window: null, watching: false, category: 0 },
   ];
   expect(fitTo(blocks, day)).toEqual({ start: 9 * HOUR, end: 13 * HOUR });
   expect(fitTo([], day)).toEqual(day);

@@ -4,6 +4,8 @@ Newest first. To change a decision, add a new entry and mark the old one "Replac
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-29 | Categories are found when data is read, not saved with it | Changing a rule also changes past days, and the raw record stays as it was |
+| 2026-12-29 | No subcategories for now | Five simple groups answer the question, and are easier to manage |
 | 2026-12-29 | Websites come from our own Chrome add-on, loaded from the app's folder | Windows can't see addresses. Trade-off: the user turns on Chrome's developer mode until the add-on is in its store |
 | 2026-12-29 | A website counts as its own row, next to apps | "Chrome, 6 hours" says little. The website is what the time went to |
 | 2026-12-29 | The import from ActivityWatch covers 30 days, and only the time before our first entry | Enough history to be useful, and nothing is counted twice |

@@ -1,4 +1,6 @@
 import { placeColor, placeName, placeOf } from "./apps";
+import type { Category } from "./api";
+import { categoryColor, categoryName } from "./categories";
 import { titleTimes, watchingTime, type Mark } from "./lanes";
 import { formatDuration, formatTime } from "./time";
 
@@ -6,6 +8,7 @@ const TITLES_SHOWN = 8;
 
 interface Props {
   mark: Mark;
+  categories: Category[];
   excluded: string[];
   filters: string[];
   onExclude: (app: string) => void;
@@ -14,7 +17,15 @@ interface Props {
 }
 
 /** Everything about the block the user clicked. */
-export function Details({ mark, excluded, filters, onExclude, onFilter, onClose }: Props) {
+export function Details({
+  mark,
+  categories,
+  excluded,
+  filters,
+  onExclude,
+  onFilter,
+  onClose,
+}: Props) {
   const window = mark.blocks[0]?.window ?? null;
   const titles = titleTimes(mark.blocks);
   const watching = watchingTime(mark.blocks);
@@ -32,6 +43,13 @@ export function Details({ mark, excluded, filters, onExclude, onFilter, onClose 
         <span className="when">
           {formatTime(mark.start, true)} to {formatTime(mark.end, true)}
         </span>
+        {window &&
+          [...new Set(mark.blocks.map(({ category }) => category))].map((id) => (
+            <span key={id} className="tag">
+              <span className="swatch" style={{ background: categoryColor(id) }} />
+              {categoryName(categories, id)}
+            </span>
+          ))}
         {watching > 0 && <span className="tag">Watching {formatDuration(watching)}</span>}
         <strong>{formatDuration(titles.reduce((sum, { total }) => sum + total, 0))}</strong>
         {window && (

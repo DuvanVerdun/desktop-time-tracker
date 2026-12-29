@@ -15,11 +15,28 @@ export interface Mark extends Range {
   blocks: Block[];
 }
 
+/** The part of a lane that the user chose. */
+export interface Selection extends Range {
+  place: string | null;
+}
+
+function placeOfBlock(block: Block): string | null {
+  return block.window && placeOf(block.window);
+}
+
+/** Returns the current blocks of a selection, or null if there are none left. */
+export function findMark(blocks: Block[], { place, start, end }: Selection): Mark | null {
+  const inside = blocks.filter(
+    (block) => placeOfBlock(block) === place && block.start < end && block.end > start,
+  );
+  return inside.length === 0 ? null : { start, end, blocks: inside };
+}
+
 /** Groups blocks by app and website, most used first, with time away at the end. */
 export function toLanes(blocks: Block[]): Lane[] {
   const lanes = new Map<string | null, Lane>();
   for (const block of blocks) {
-    const place = block.window && placeOf(block.window);
+    const place = placeOfBlock(block);
     const lane = lanes.get(place) ?? {
       place,
       name: block.window ? placeName(block.window) : "Away",

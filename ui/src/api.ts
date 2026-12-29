@@ -1,3 +1,5 @@
+import type { Range } from "./time";
+
 /** The app and title of a window. */
 export interface Window {
   app: string;
@@ -19,6 +21,12 @@ export interface Block {
   watching: boolean;
   /** The id of the category, or 0 for "Other". */
   category: number;
+  /** The user chose the category by hand. */
+  categoryChosen: boolean;
+  /** The saved entry this is a part of. */
+  entry: number;
+  /** What the user did while away, in their words. */
+  label: string;
 }
 
 /** The active time spent in one app or website, in milliseconds. */
@@ -43,6 +51,21 @@ export interface Category {
   id: number;
   name: string;
   rules: { id: number; kind: RuleKind; value: string }[];
+}
+
+/** The category of one entry. Null means the one that the rules give it. */
+export interface CategoryChoice {
+  entry: number;
+  category: number | null;
+}
+
+/** Everything done in one title, or a labeled time away. The times are those of the last use. */
+export interface SearchResult {
+  window: Window | null;
+  label: string;
+  total: number;
+  start: number;
+  end: number;
 }
 
 /** What the tracker is allowed to record. */
@@ -152,4 +175,31 @@ export function addRule(category: number, kind: RuleKind, value: string): Promis
 /** Deletes a rule. */
 export function deleteRule(id: number): Promise<unknown> {
   return request(`category-rules/${String(id)}`, { method: "DELETE" });
+}
+
+/** Changes the category of some entries, and returns what to send to undo it. */
+export async function chooseCategories(choices: CategoryChoice[]): Promise<CategoryChoice[]> {
+  const { previous } = await request<{ previous: CategoryChoice[] }>("entry-categories", {
+    method: "PUT",
+    body: JSON.stringify({ choices }),
+  });
+  return previous;
+}
+
+/** Writes what the user did during a time away. An empty label removes it. */
+export function setAwayLabel({ start, end }: Range, label: string): Promise<unknown> {
+  return request(`away-label?from=${String(start)}&to=${String(end)}`, {
+    method: "PUT",
+    body: JSON.stringify({ label }),
+  });
+}
+
+/** Deletes everything recorded in a range, forever. */
+export function deleteTime({ start, end }: Range): Promise<unknown> {
+  return request(`entries?from=${String(start)}&to=${String(end)}`, { method: "DELETE" });
+}
+
+/** Finds the titles, apps, addresses and labels that contain all the words. */
+export function search(words: string): Promise<{ results: SearchResult[]; found: number }> {
+  return request(`search?words=${encodeURIComponent(words)}`);
 }

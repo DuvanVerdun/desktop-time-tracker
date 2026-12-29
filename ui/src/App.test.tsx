@@ -11,9 +11,11 @@ let categories: Category[];
 let totals: Totals["places"];
 let status: Status;
 let calls: string[];
+let bodies: string[];
 
 function answer(path: string, options?: RequestInit): unknown {
   calls.push(`${options?.method ?? "GET"} ${path}`);
+  if (typeof options?.body === "string") bodies.push(options.body);
   if (path.startsWith("/api/timeline")) return { blocks };
   if (path.startsWith("/api/totals"))
     return {
@@ -26,6 +28,21 @@ function answer(path: string, options?: RequestInit): unknown {
   if (path === "/api/import-activitywatch") return { imported: 1234 };
   if (path === "/api/paused") status = { ...status, paused: !status.paused };
   if (path === "/api/count-videos") status = { ...status, countVideos: !status.countVideos };
+  if (path === "/api/entry-categories") return { previous: [{ entry: 5, category: null }] };
+  if (path.startsWith("/api/search"))
+    return {
+      found: 60,
+      results: [
+        {
+          window: blocks[0]?.window,
+          label: "",
+          total: HOUR,
+          start: today + HOUR,
+          end: today + 2 * HOUR,
+        },
+        { window: null, label: "Lunch", total: HOUR, start: today, end: today + HOUR },
+      ],
+    };
   if (path.startsWith("/api/categor")) return { categories };
   if (path === "/api/title-filters")
     status = { ...status, ...(JSON.parse(options?.body as string) as Partial<Status>) };
@@ -38,6 +55,7 @@ function answer(path: string, options?: RequestInit): unknown {
 
 beforeEach(() => {
   calls = [];
+  bodies = [];
   window.location.hash = "";
   localStorage.clear();
   categories = [
@@ -63,14 +81,29 @@ beforeEach(() => {
       window: { app: "editor.exe", name: "Editor", title: "notes", address: "", website: "" },
       watching: false,
       category: 1,
+      categoryChosen: false,
+      entry: 5,
+      label: "",
     },
-    { start: today + 2 * HOUR, end: today + 3 * HOUR, window: null, watching: false, category: 1 },
+    {
+      start: today + 2 * HOUR,
+      end: today + 3 * HOUR,
+      window: null,
+      watching: false,
+      category: 1,
+      categoryChosen: false,
+      entry: 5,
+      label: "",
+    },
     {
       start: today + 3 * HOUR,
       end: today + 5 * HOUR,
       window: { app: "player.exe", name: "Player", title: "film", address: "", website: "" },
       watching: true,
       category: 0,
+      categoryChosen: false,
+      entry: 6,
+      label: "",
     },
   ];
   vi.stubGlobal("fetch", (path: string, options?: RequestInit) =>
@@ -208,6 +241,9 @@ test("stops tracking a website by filtering its address", async () => {
       },
       watching: false,
       category: 1,
+      categoryChosen: false,
+      entry: 5,
+      label: "",
     },
   ];
   open("Timeline");
@@ -258,6 +294,64 @@ test("changes categories and rules", async () => {
       ]),
     );
   });
+});
+
+test("changes the category of a block and undoes it", async () => {
+  open("Timeline");
+  fireEvent.click(await screen.findByRole("button", { name: /^Editor/ }));
+  fireEvent.change(screen.getByRole("combobox", { name: "Category" }), { target: { value: "2" } });
+  fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
+
+  await waitFor(() => {
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+  });
+  expect(bodies).toEqual([
+    JSON.stringify({ choices: [{ entry: 5, category: 2 }] }),
+    JSON.stringify({ choices: [{ entry: 5, category: null }] }),
+  ]);
+});
+
+test("labels time away and undoes it", async () => {
+  open("Timeline");
+  fireEvent.click(await screen.findByRole("button", { name: /^Away/ }));
+  const field = screen.getByRole("textbox", { name: "What you did" });
+  fireEvent.change(field, { target: { value: "Lunch" } });
+  fireEvent.submit(field);
+  fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
+
+  await waitFor(() => {
+    expect(bodies).toEqual([JSON.stringify({ label: "Lunch" }), JSON.stringify({ label: "" })]);
+  });
+});
+
+test("deletes time only after asking", async () => {
+  const confirm = vi.fn(() => false);
+  vi.stubGlobal("confirm", confirm);
+  open("Timeline");
+  fireEvent.click(await screen.findByRole("button", { name: /^Editor/ }));
+  const to = screen.getByLabelText("to");
+  fireEvent.change(to, { target: { value: "01:30:00" } });
+  fireEvent.submit(to);
+  expect(confirm).toHaveBeenCalledOnce();
+  expect(calls.some((call) => call.startsWith("DELETE"))).toBe(false);
+
+  confirm.mockReturnValue(true);
+  fireEvent.submit(to);
+  expect(calls).toContain(
+    `DELETE /api/entries?from=${String(today + HOUR)}&to=${String(today + 1.5 * HOUR)}`,
+  );
+});
+
+test("searches and opens a result in the timeline", async () => {
+  render(<App />);
+  fireEvent.change(screen.getByRole("searchbox"), { target: { value: "note" } });
+  await screen.findByRole("button", { name: /Lunch/ });
+  expect(calls).toContain("GET /api/search?words=note");
+  expect(screen.getByRole("region", { name: "Search results" }).textContent).toContain("58 older");
+
+  fireEvent.click(screen.getByRole("button", { name: /notes/ }));
+  const details = await screen.findByRole("region", { name: "Details" });
+  expect(details.textContent).toContain("Editor");
 });
 
 test("pauses tracking", async () => {

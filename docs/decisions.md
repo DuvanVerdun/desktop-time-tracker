@@ -4,6 +4,7 @@ Newest first. To change a decision, add a new entry and mark the old one "Replac
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-29 | Deleting time is permanent, other edits can be undone | Someone who deletes private data expects it to be gone |
 | 2026-12-29 | Categories are found when data is read, not saved with it | Changing a rule also changes past days, and the raw record stays as it was |
 | 2026-12-29 | No subcategories for now | Five simple groups answer the question, and are easier to manage |
 | 2026-12-29 | Websites come from our own Chrome add-on, loaded from the app's folder | Windows can't see addresses. Trade-off: the user turns on Chrome's developer mode until the add-on is in its store |

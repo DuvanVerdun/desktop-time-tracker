@@ -73,6 +73,23 @@ export function formatTime(moment: number, withSeconds = false): string {
   });
 }
 
+/** Writes a moment like `5 Jan, 09:05`. */
+export function formatMoment(moment: number): string {
+  const day = new Date(moment).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  return `${day}, ${formatTime(moment)}`;
+}
+
+/**
+ * Reads a local time like `09:05:30` of a day, or returns null if it is not complete.
+ * @param isEnd - Midnight means the end of the day, not its start.
+ */
+export function readTime(day: Range, text: string, isEnd = false): number | null {
+  const [hours, minutes, seconds = 0] = text.split(":").map(Number);
+  if (text === "" || hours === undefined || minutes === undefined) return null;
+  if (isEnd && hours + minutes + seconds === 0) return day.end;
+  return new Date(day.start).setHours(hours, minutes, seconds);
+}
+
 /** Writes a duration like `1h 5m`, `5m 10s` or `10s`. */
 export function formatDuration(ms: number): string {
   const seconds = Math.round(ms / 1000);

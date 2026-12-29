@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { placeColor, placeName, placeOf } from "./apps";
 import type { Category } from "./api";
 import { categoryColor, categoryName } from "./categories";
@@ -14,6 +15,8 @@ interface Props {
   onExclude: (app: string) => void;
   onFilter: (website: string) => void;
   onClose: () => void;
+  /** Ways to change the block. */
+  children: ReactNode;
 }
 
 /** Everything about the block the user clicked. */
@@ -25,6 +28,7 @@ export function Details({
   onExclude,
   onFilter,
   onClose,
+  children,
 }: Props) {
   const window = mark.blocks[0]?.window ?? null;
   const titles = titleTimes(mark.blocks);
@@ -50,6 +54,7 @@ export function Details({
               {categoryName(categories, id)}
             </span>
           ))}
+        {mark.blocks[0]?.label && <span className="tag">{mark.blocks[0].label}</span>}
         {watching > 0 && <span className="tag">Watching {formatDuration(watching)}</span>}
         <strong>{formatDuration(titles.reduce((sum, { total }) => sum + total, 0))}</strong>
         {window && (
@@ -80,6 +85,7 @@ export function Details({
           {hidden > 0 && <li className="when">and {hidden} more. Zoom in to see them.</li>}
         </ul>
       )}
+      <div className="edit">{children}</div>
     </section>
   );
 }

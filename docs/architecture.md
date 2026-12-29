@@ -12,7 +12,7 @@ Windows -> tracker -> core -> db (SQLite file)
 
 | Folder | Job | May use |
 |---|---|---|
-| `src/core` | Rules: joining samples, AFK, watching, pause, exclusions, filters, websites, categories, totals | Nothing else |
+| `src/core` | Rules: joining samples, AFK, watching, pause, exclusions, filters, websites, categories, totals, search | Nothing else |
 | `src/activitywatch` | Reads the history of the ActivityWatch on this PC | `core` |
 | `src/db` | Saves and reads entries | `core` |
 | `src/server` | Gives the page its data (JSON over HTTP) | `core`, `db`, `activitywatch` |
@@ -52,7 +52,7 @@ Known limits: without the add-on, private windows look like any other Chrome win
 
 ## Categories
 
-Each window entry has one category, found by rules when it is read:
+Each window entry has one category. It is the one the user chose for that entry or, without a choice, the one found by rules when it is read:
 
 1. A title rule matches a part of the title.
 2. If none matches, a website rule matches a site and everything under it. The longest one wins.
@@ -60,6 +60,16 @@ Each window entry has one category, found by rules when it is read:
 4. If none matches, the category is "Other".
 
 The same rule can't be in two categories: adding it to one takes it from the other. The first categories are in the upgrade steps of `src/db/database.cpp`.
+
+## Editing
+
+- **Category:** the choice is saved for each entry in the block, apart from the entry. The server answers with the previous choices, and sending those back undoes the change.
+- **Label:** a text for a time away. It is saved with its own start and end, and shown on every time away it overlaps.
+- **Delete:** removes everything recorded in a time range, in all apps. Entries partly inside are cut. The current entry is ended first, and the file is overwritten so the data can't be recovered from it.
+
+## Search
+
+A window is found if its app name, title and address together contain all the words, in any order and ignoring case. Labels are searched too. Results are grouped by title, and the 50 most recent are shown.
 
 ## Pause, excluded apps and title filters
 
@@ -80,7 +90,7 @@ The tray menu adds or removes the program in the current user's `Run` list in th
 ## Data
 
 - One SQLite file, `DesktopTimeTracker\tracker.db`, in the user's local app data folder. To test without touching it, start the program with another folder and port: `tracker.exe <folder> <port>`.
-- Window, AFK and watching entries are saved separately and combined when read, so the raw record is never rewritten.
+- Window, AFK and watching entries are saved separately and combined when read, so the raw record changes only when the user deletes time.
 - Times are saved in UTC and shown in local time.
 - The current entry is saved every few seconds, so a crash loses little.
 - The database has a version number, and each change to its structure is a tested upgrade step.
@@ -101,6 +111,10 @@ The tray menu adds or removes the program in the current user's `Run` list in th
 | `PUT` or `DELETE /api/categories/<id>` | Rename or delete a category |
 | `POST /api/categories/<id>/rules` | Add a rule |
 | `DELETE /api/category-rules/<id>` | Delete a rule |
+| `PUT /api/entry-categories` | Choose the category of entries |
+| `PUT /api/away-label?from=&to=` | Label a time away |
+| `DELETE /api/entries?from=&to=` | Delete everything in a time range |
+| `GET /api/search?words=` | Search |
 | `PUT /api/page` | The page in front, sent by the add-on |
 
 Everything else is a file of the page. The address is `http://localhost:5717`.

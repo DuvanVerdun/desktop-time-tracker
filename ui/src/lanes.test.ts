@@ -8,6 +8,9 @@ const block = (start: number, end: number, app: string | null, title = ""): Bloc
   window: app === null ? null : { app, name: app, title, address: "", website: "" },
   watching: false,
   category: 0,
+  categoryChosen: false,
+  entry: 0,
+  label: "",
 });
 
 test("lanes are sorted by use, with time away last", () => {

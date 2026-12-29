@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { getStatus, setPaused, type Status } from "./api";
+import { getCategories, getStatus, setPaused } from "./api";
+import { CategoriesTab } from "./CategoriesTab";
 import { PeriodPicker } from "./PeriodPicker";
 import { Settings } from "./Settings";
 import { dayRange, describePeriod, periodRange, type Period } from "./time";
@@ -16,13 +17,15 @@ export function App() {
   const [moment, setMoment] = useState<number | null>(null);
   const [period, setPeriod] = useState<Period>("day");
   const { data: status, error, reload } = useLive(getStatus);
+  const { data: categories, reload: reloadCategories } = useLive(getCategories);
   const [problem, setProblem] = useState<string | null>(null);
 
-  const change = (action: Promise<Status>) => {
+  const change = (action: Promise<unknown>) => {
     action.then(
       () => {
         setProblem(null);
         reload();
+        reloadCategories();
       },
       (reason: unknown) => {
         setProblem(describeProblem(reason));
@@ -32,6 +35,7 @@ export function App() {
   const shownPeriod = tab === "Timeline" ? "day" : period;
   const range = periodRange(moment ?? today.start, shownPeriod);
   const day = dayRange(moment ?? today.start);
+  const showsTime = tab === "Daily Totals" || tab === "Timeline";
   const notice = problem ?? error;
 
   return (
@@ -63,8 +67,8 @@ export function App() {
         )}
       </nav>
       <header className="top">
-        <h1>{tab === "Settings" ? tab : describePeriod(range, shownPeriod)}</h1>
-        {tab !== "Settings" && (
+        <h1>{showsTime ? describePeriod(range, shownPeriod) : tab}</h1>
+        {showsTime && (
           <PeriodPicker
             range={range}
             period={shownPeriod}
@@ -80,9 +84,20 @@ export function App() {
         </p>
       )}
       {status?.paused && <p className="notice">Tracking is paused. Nothing is being recorded.</p>}
-      {!error && tab === "Daily Totals" && <TotalsTab range={range} />}
+      {!error && tab === "Daily Totals" && (
+        <TotalsTab range={range} categories={categories ?? []} />
+      )}
       {!error && tab === "Timeline" && (
-        <TimelineTab key={day.start} day={day} status={status} onChange={change} />
+        <TimelineTab
+          key={day.start}
+          day={day}
+          status={status}
+          categories={categories ?? []}
+          onChange={change}
+        />
+      )}
+      {tab === "Categories" && categories && (
+        <CategoriesTab categories={categories} onChange={change} />
       )}
       {tab === "Settings" && status && <Settings status={status} onChange={change} />}
     </main>

@@ -7,7 +7,7 @@ import { WordList } from "./WordList";
 
 interface Props {
   status: Status;
-  onChange: (action: Promise<Status>) => void;
+  onChange: (action: Promise<unknown>) => void;
 }
 
 /** The tab with everything the user can choose. */

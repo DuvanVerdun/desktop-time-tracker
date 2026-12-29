@@ -17,6 +17,8 @@ export interface Block {
   window: Window | null;
   /** The user was watching a video without touching the PC. */
   watching: boolean;
+  /** The id of the category, or 0 for "Other". */
+  category: number;
 }
 
 /** The active time spent in one app or website, in milliseconds. */
@@ -25,6 +27,22 @@ export interface PlaceTotal {
   name: string;
   website: string;
   total: number;
+}
+
+/** The active time spent between two moments, longest first. */
+export interface Totals {
+  places: PlaceTotal[];
+  categories: { id: number; total: number }[];
+}
+
+/** The part of a window that a rule looks at. */
+export type RuleKind = "app" | "website" | "title";
+
+/** A group of activities, and the rules that put windows into it. */
+export interface Category {
+  id: number;
+  name: string;
+  rules: { id: number; kind: RuleKind; value: string }[];
 }
 
 /** What the tracker is allowed to record. */
@@ -59,12 +77,9 @@ export async function getTimeline(from: number, to: number): Promise<Block[]> {
   return blocks;
 }
 
-/** Reads the time per app and website between two moments, longest first. */
-export async function getTotals(from: number, to: number): Promise<PlaceTotal[]> {
-  const { places } = await request<{ places: PlaceTotal[] }>(
-    `totals?from=${String(from)}&to=${String(to)}`,
-  );
-  return places;
+/** Reads the active time between two moments. */
+export function getTotals(from: number, to: number): Promise<Totals> {
+  return request(`totals?from=${String(from)}&to=${String(to)}`);
 }
 
 /** Copies the last month from ActivityWatch and returns how many entries were added. */
@@ -103,4 +118,38 @@ export function includeApp(app: string): Promise<Status> {
 /** Replaces the words that keep a window from being recorded. */
 export function setTitleFilters(titleFilters: string[]): Promise<Status> {
   return request("title-filters", { method: "PUT", body: JSON.stringify({ titleFilters }) });
+}
+
+/** Reads the categories in the order they were made. */
+export async function getCategories(): Promise<Category[]> {
+  const { categories } = await request<{ categories: Category[] }>("categories");
+  return categories;
+}
+
+/** Makes a category without rules. */
+export function addCategory(name: string): Promise<unknown> {
+  return request("categories", { method: "POST", body: JSON.stringify({ name }) });
+}
+
+/** Changes the name of a category. */
+export function renameCategory(id: number, name: string): Promise<unknown> {
+  return request(`categories/${String(id)}`, { method: "PUT", body: JSON.stringify({ name }) });
+}
+
+/** Deletes a category and its rules. */
+export function deleteCategory(id: number): Promise<unknown> {
+  return request(`categories/${String(id)}`, { method: "DELETE" });
+}
+
+/** Adds a rule to a category. The same rule in another category is removed. */
+export function addRule(category: number, kind: RuleKind, value: string): Promise<unknown> {
+  return request(`categories/${String(category)}/rules`, {
+    method: "POST",
+    body: JSON.stringify({ kind, value }),
+  });
+}
+
+/** Deletes a rule. */
+export function deleteRule(id: number): Promise<unknown> {
+  return request(`category-rules/${String(id)}`, { method: "DELETE" });
 }

@@ -1,6 +1,8 @@
 import { useCallback, useState } from "react";
-import { getTotals, type PlaceTotal } from "./api";
+import { getTotals, type Category, type PlaceTotal } from "./api";
 import { placeColor, placeName, placeOf } from "./apps";
+import { Bars, type Bar } from "./Bars";
+import { categoryColor, categoryName } from "./categories";
 import { formatDuration, type Range } from "./time";
 import { useLive } from "./useLive";
 
@@ -8,18 +10,20 @@ const PLACES_SHOWN = 10;
 
 interface Props {
   range: Range;
+  categories: Category[];
 }
 
-function sum(totals: PlaceTotal[]): number {
+function sum(totals: { total: number }[]): number {
   return totals.reduce((all, { total }) => all + total, 0);
 }
 
-function formatShare(share: number): string {
-  return share < 0.01 ? "<1%" : `${String(Math.round(share * 100))}%`;
+function toBar(place: PlaceTotal): Bar {
+  const key = placeOf(place);
+  return { key, name: placeName(place), color: placeColor(key), total: place.total };
 }
 
-/** The tab that shows how long each app and website was used. */
-export function TotalsTab({ range }: Props) {
+/** The tab that shows how long each category, app and website was used. */
+export function TotalsTab({ range, categories }: Props) {
   const { start, end } = range;
   const { data, error } = useLive(useCallback(() => getTotals(start, end), [start, end]));
   const [showAll, setShowAll] = useState(false);
@@ -31,48 +35,40 @@ export function TotalsTab({ range }: Props) {
     );
   }
   if (!data) return null;
-  if (data.length === 0) return <p className="empty">Nothing was recorded in this time.</p>;
+  if (data.places.length === 0) {
+    return <p className="empty">Nothing was recorded in this time.</p>;
+  }
 
-  const active = sum(data);
-  const hidden = data.slice(PLACES_SHOWN);
-  const longest = Math.max(data[0]?.total ?? 0, showAll ? 0 : sum(hidden));
-  const row = (key: string, name: string, color: string, total: number) => (
-    <tr key={key}>
-      <th scope="row" title={key}>
-        <span className="swatch" style={{ background: color }} />
-        {name}
-      </th>
-      <td className="bar-cell">
-        <span
-          className="bar"
-          style={{ width: `${String((total / longest) * 100)}%`, background: color }}
-        />
-      </td>
-      <td className="number">{formatDuration(total)}</td>
-      <td className="number when">{formatShare(total / active)}</td>
-    </tr>
-  );
+  const active = sum(data.places);
+  const hidden = showAll ? [] : data.places.slice(PLACES_SHOWN);
+  const places = data.places.slice(0, data.places.length - hidden.length).map(toBar);
+  if (hidden.length > 0) {
+    places.push({ key: "", name: "Other", color: "var(--away)", total: sum(hidden) });
+  }
   return (
     <section className="card" aria-label="Totals">
       <p className="hero">
         <strong>{formatDuration(active)}</strong> <span className="when">of active time</span>
       </p>
-      <table className="totals">
-        <tbody>
-          {(showAll ? data : data.slice(0, PLACES_SHOWN)).map((place) =>
-            row(placeOf(place), placeName(place), placeColor(placeOf(place)), place.total),
-          )}
-          {!showAll && hidden.length > 0 && row("other", "Other", "var(--away)", sum(hidden))}
-        </tbody>
-      </table>
-      {hidden.length > 0 && (
+      <Bars
+        title="Categories"
+        whole={active}
+        bars={data.categories.map(({ id, total }) => ({
+          key: String(id),
+          name: categoryName(categories, id),
+          color: categoryColor(id),
+          total,
+        }))}
+      />
+      <Bars title="Apps and websites" whole={active} bars={places} />
+      {data.places.length > PLACES_SHOWN && (
         <button
           className="more"
           onClick={() => {
             setShowAll(!showAll);
           }}
         >
-          {showAll ? "Show fewer" : `Show all ${String(data.length)}`}
+          {showAll ? "Show fewer" : `Show all ${String(data.places.length)}`}
         </button>
       )}
     </section>

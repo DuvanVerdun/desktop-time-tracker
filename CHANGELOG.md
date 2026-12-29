@@ -2,6 +2,11 @@
 
 What changed for the user in each version, newest first. The rules are in [Development](docs/development.md#versions).
 
+## 0.5.0 (2026-12-29)
+
+- Added: categories. "Daily Totals" shows the time in Work, Learning, Communication, Entertainment, Utilities and "Other".
+- Added: a "Categories" tab to change them and the apps, websites and titles that belong to each. Changes also apply to past days.
+
 ## 0.4.0 (2026-12-29)
 
 - Added: time per website in Chrome, with an add-on. Settings shows how to install it.

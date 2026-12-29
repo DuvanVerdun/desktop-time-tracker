@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { excludeApp, getTimeline, setTitleFilters, type Status } from "./api";
+import { excludeApp, getTimeline, setTitleFilters, type Category, type Status } from "./api";
 import { Chart } from "./Chart";
 import { Details } from "./Details";
 import type { Mark } from "./lanes";
@@ -10,11 +10,12 @@ import { fitTo } from "./view";
 interface Props {
   day: Range;
   status: Status | null;
-  onChange: (action: Promise<Status>) => void;
+  categories: Category[];
+  onChange: (action: Promise<unknown>) => void;
 }
 
 /** The tab that shows one day as a timeline. */
-export function TimelineTab({ day, status, onChange }: Props) {
+export function TimelineTab({ day, status, categories, onChange }: Props) {
   const { start, end } = day;
   const { data: blocks, error } = useLive(useCallback(() => getTimeline(start, end), [start, end]));
   const [chosenView, setChosenView] = useState<Range | null>(null);
@@ -42,6 +43,7 @@ export function TimelineTab({ day, status, onChange }: Props) {
       {selected && (
         <Details
           mark={selected}
+          categories={categories}
           excluded={status?.excludedApps ?? []}
           filters={status?.titleFilters ?? []}
           onFilter={(website) => {

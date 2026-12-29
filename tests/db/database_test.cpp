@@ -120,10 +120,44 @@ TEST_F(DatabaseTest, RemembersWhetherVideosCount) {
     EXPECT_TRUE(Database(file()).counts_videos());
 }
 
+TEST_F(DatabaseTest, StartsWithFiveCategories) {
+    const Database database(file());
+    const auto categories = database.categories();
+    ASSERT_EQ(categories.size(), 5);
+    EXPECT_EQ(categories.front().name, "Work");
+    EXPECT_EQ(categories.front().rules.at(0).value, "VS Code");
+    EXPECT_EQ(categories.front().rules.at(2).kind, core::RuleKind::Website);
+    for (const core::Category& category : categories) {
+        EXPECT_EQ(category.rules.size(), 5) << category.name;
+    }
+}
+
+TEST_F(DatabaseTest, ChangesCategoriesAndRules) {
+    Database database(file());
+    database.add_category("Sport");
+    const core::CategoryId sport = database.categories().back().id;
+    database.rename_category(sport, "Sports");
+    database.add_rule(sport, core::RuleKind::App, "spotify");
+    database.add_rule(sport, core::RuleKind::Title, "football");
+
+    const core::Category added = database.categories().back();
+    EXPECT_EQ(added.name, "Sports");
+    ASSERT_EQ(added.rules.size(), 2);
+    EXPECT_EQ(added.rules.at(1).kind, core::RuleKind::Title);
+    EXPECT_EQ(database.categories().at(3).rules.size(), 4) << "the rule moved";
+
+    database.delete_rule(added.rules.at(0).id);
+    EXPECT_EQ(database.categories().back().rules.size(), 1);
+    database.delete_category(sport);
+    EXPECT_EQ(database.categories().size(), 5);
+    EXPECT_THROW(database.add_rule(sport, core::RuleKind::App, "a"), DatabaseError);
+}
+
 TEST_F(DatabaseTest, UpgradesTheFirstVersionAndKeepsItsEntries) {
     const core::WindowEntry entry{.range = range(10, 20), .window = {.app = "a.exe", .title = "A"}};
     Database(file()).add_window(entry);
     run("DROP TABLE watching_entries; DROP TABLE settings; DROP TABLE title_filters;"
+        "DROP TABLE category_rules; DROP TABLE categories;"
         "ALTER TABLE window_entries DROP COLUMN address; PRAGMA user_version = 1");
 
     Database upgraded(file());

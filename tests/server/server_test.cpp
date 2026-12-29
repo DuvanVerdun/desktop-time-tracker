@@ -26,10 +26,17 @@ class ServerTest : public testing::Test {
     static int status_of(const httplib::Result& result) { return result ? result->status : 0; }
 
     db::Database database{":memory:"};
+    void SetUp() override { std::filesystem::remove_all(backup_folder); }
+    void TearDown() override { std::filesystem::remove_all(backup_folder); }
+
+    std::filesystem::path backup_folder =
+        std::filesystem::temp_directory_path() / "tracker server backups" /
+        testing::UnitTest::GetInstance()->current_test_info()->name();
+    db::Backups backups{database, backup_folder};
     core::Controls controls{{"secret.exe"}};
     core::Recorder recorder{database, controls};
     core::BrowserPages pages;
-    Server server{database, controls, recorder, pages, "app/no-page-here", 0};
+    Server server{database, backups, controls, recorder, pages, "app/no-page-here", 0};
     httplib::Client client{"127.0.0.1", server.port()};
 };
 
@@ -69,7 +76,7 @@ TEST_F(ServerTest, SaysWhenActivityWatchIsNotRunning) {
     httplib::Server unused;
     const int free_port = unused.bind_to_any_port("127.0.0.1");
     unused.stop();
-    const Server other(database, controls, recorder, pages, "", 0, free_port);
+    const Server other(database, backups, controls, recorder, pages, "", 0, free_port);
     httplib::Client other_client("127.0.0.1", other.port());
 
     const auto result = other_client.Post("/api/import-activitywatch");
@@ -229,9 +236,35 @@ TEST_F(ServerTest, Searches) {
     EXPECT_EQ(body_of(client.Get("/api/search")).at("found"), 0);
 }
 
+TEST_F(ServerTest, RestoresABackupWithItsSettings) {
+    database.exclude_app("private.exe");
+    backups.save_daily(range(0, 1).start + std::chrono::days{2});
+    const json before = body_of(client.Get("/api/backups"));
+    EXPECT_EQ(before.at("problem"), "");
+    ASSERT_EQ(before.at("names").size(), 1);
+    database.add_afk(range(0, 100));
+
+    const std::string name = before.at("names").at(0);
+    EXPECT_EQ(status_of(client.Post("/api/backups/" + name + "/restore")), 200);
+    EXPECT_TRUE(database.afk(range(0, 100)).empty());
+    EXPECT_EQ(controls.excluded_apps(), std::vector<std::string>{"private.exe"});
+    EXPECT_EQ(status_of(client.Post("/api/backups/unknown/restore")), 404);
+}
+
+TEST_F(ServerTest, ExportsFiles) {
+    database.add_window({.range = range(0, 100), .window = {.app = "a.exe", .title = "Notes"}});
+    for (const std::string type : {"csv", "json"}) {
+        const auto file = client.Get("/api/export/" + type);
+        ASSERT_EQ(status_of(file), 200);
+        EXPECT_NE(file->body.find("Notes"), std::string::npos);
+        EXPECT_TRUE(file->get_header_value("Content-Disposition").ends_with("." + type + "\""));
+    }
+}
+
 TEST_F(ServerTest, ReportsAPortThatIsTaken) {
-    EXPECT_THROW(const Server second(database, controls, recorder, pages, "", server.port()),
-                 std::runtime_error);
+    EXPECT_THROW(
+        const Server second(database, backups, controls, recorder, pages, "", server.port()),
+        std::runtime_error);
 }
 
 }

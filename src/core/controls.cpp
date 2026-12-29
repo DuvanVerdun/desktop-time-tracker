@@ -6,9 +6,16 @@
 namespace core {
 
 Controls::Controls(const std::vector<std::string>& excluded_apps, bool counts_videos,
-                   std::vector<std::string> title_filters)
-    : counts_videos_(counts_videos), excluded_apps_(excluded_apps.begin(), excluded_apps.end()) {
+                   std::vector<std::string> title_filters) {
+    load(excluded_apps, counts_videos, std::move(title_filters));
+}
+
+void Controls::load(const std::vector<std::string>& excluded_apps, bool counts_videos,
+                    std::vector<std::string> title_filters) {
+    set_counts_videos(counts_videos);
     set_title_filters(std::move(title_filters));
+    const std::scoped_lock lock(mutex_);
+    excluded_apps_ = {excluded_apps.begin(), excluded_apps.end()};
 }
 
 bool Controls::paused() const { return paused_; }

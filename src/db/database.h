@@ -97,6 +97,13 @@ class Database : public core::EntryStore {
     /// Deletes everything recorded in the range, forever. Entries partly inside are cut.
     void delete_range(const core::TimeRange& range);
 
+    /// Writes a copy of everything to a new file.
+    void copy_to(const std::filesystem::path& file) const;
+
+    /// Replaces everything with what another database file has. If it fails, nothing changes.
+    /// The other file is upgraded if needed.
+    void replace_with(const std::filesystem::path& file);
+
   private:
     struct Closer {
         void operator()(sqlite3* connection) const;

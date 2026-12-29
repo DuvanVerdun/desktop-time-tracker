@@ -10,7 +10,7 @@ interface Props {
 export function ExcludedApps({ apps, onExclude, onInclude }: Props) {
   const [name, setName] = useState("");
   return (
-    <details className="excluded">
+    <details className="card excluded">
       <summary>Excluded apps ({apps.length})</summary>
       <p>These apps are never recorded. What was saved before stays in the timeline.</p>
       <ul>

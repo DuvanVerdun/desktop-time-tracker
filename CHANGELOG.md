@@ -2,6 +2,14 @@
 
 What changed for the user in each version, newest first. The rules are in [Development](docs/development.md#versions).
 
+## 0.3.0 (2026-12-29)
+
+- Added: "Daily Totals", the time spent in each app for a day, week or month.
+- Added: tabs for "Daily Totals", "Timeline" and "Settings".
+- Added: light and dark themes. The page follows Windows unless you choose one.
+- Added: import of the last 30 days from ActivityWatch, in Settings.
+- Changed: apps have the names people know, such as "VS Code" instead of "Code".
+
 ## 0.2.0 (2026-12-29)
 
 - Added: "Watching", used instead of "Away" while the app in front plays a video with sound. A switch on the page turns it off.

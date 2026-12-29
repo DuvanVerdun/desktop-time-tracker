@@ -1,4 +1,4 @@
-import { appColor, appName } from "./apps";
+import { appColor } from "./apps";
 import { titleTimes, watchingTime, type Mark } from "./lanes";
 import { formatDuration, formatTime } from "./time";
 
@@ -20,10 +20,10 @@ export function Details({ mark, excluded, onExclude, onClose }: Props) {
   const isExcluded =
     app !== null && excluded.some((name) => name.toLowerCase() === app.toLowerCase());
   return (
-    <section className="details" aria-label="Details">
+    <section className="card details" aria-label="Details">
       <header>
         <span className="swatch" style={{ background: appColor(app) }} />
-        <h2>{appName(app)}</h2>
+        <h2>{mark.blocks[0]?.window?.name ?? "Away"}</h2>
         <span className="when">
           {formatTime(mark.start, true)} to {formatTime(mark.end, true)}
         </span>

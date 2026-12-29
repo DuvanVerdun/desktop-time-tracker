@@ -1,5 +1,15 @@
 import { describe, expect, test } from "vitest";
-import { dayRange, formatDuration, fromDateInput, HOUR, MINUTE, ticks, toDateInput } from "./time";
+import {
+  dayRange,
+  describePeriod,
+  periodRange,
+  formatDuration,
+  fromDateInput,
+  HOUR,
+  MINUTE,
+  ticks,
+  toDateInput,
+} from "./time";
 
 const noon = new Date(2026, 0, 31, 12).getTime();
 
@@ -35,4 +45,19 @@ test("ticks are round local times inside the range", () => {
     nine + 45 * MINUTE,
     nine + HOUR,
   ]);
+});
+
+test("a week goes from Monday to Sunday, and a month from its first day", () => {
+  const sunday = new Date(2026, 2, 1, 15).getTime();
+  const week = periodRange(sunday, "week");
+  expect(week).toEqual({
+    start: new Date(2026, 1, 23).getTime(),
+    end: new Date(2026, 2, 2).getTime(),
+  });
+  expect(describePeriod(week, "week")).toBe("23 February to 1 March");
+  expect(describePeriod(periodRange(sunday, "week", 1), "week")).toBe("2 to 8 March");
+
+  const lastMonth = periodRange(sunday, "month", -1);
+  expect(lastMonth.end).toBe(new Date(2026, 2, 1).getTime());
+  expect(describePeriod(lastMonth, "month")).toBe("February 2026");
 });

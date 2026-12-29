@@ -1,17 +1,21 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { Block, Status } from "./api";
+import type { AppTotal, Block, Status } from "./api";
 import { App } from "./App";
-import { dayRange, HOUR } from "./time";
+import { readTheme } from "./theme";
+import { dayRange, HOUR, periodRange } from "./time";
 
 const today = dayRange(Date.now()).start;
 let blocks: Block[];
+let totals: AppTotal[];
 let status: Status;
 let calls: string[];
 
 function answer(path: string, options?: RequestInit): unknown {
   calls.push(`${options?.method ?? "GET"} ${path}`);
   if (path.startsWith("/api/timeline")) return { blocks };
+  if (path.startsWith("/api/totals")) return { apps: totals };
+  if (path === "/api/import-activitywatch") return { imported: 1234 };
   if (path === "/api/paused") status = { ...status, paused: !status.paused };
   if (path === "/api/count-videos") status = { ...status, countVideos: !status.countVideos };
   if (path.startsWith("/api/excluded-apps/")) {
@@ -23,19 +27,25 @@ function answer(path: string, options?: RequestInit): unknown {
 
 beforeEach(() => {
   calls = [];
+  window.location.hash = "";
+  localStorage.clear();
+  totals = [
+    { app: "editor.exe", name: "Editor", total: 3 * HOUR },
+    { app: "player.exe", name: "Player", total: HOUR },
+  ];
   status = { paused: false, countVideos: true, excludedApps: [] };
   blocks = [
     {
       start: today + HOUR,
       end: today + 2 * HOUR,
-      window: { app: "editor.exe", title: "notes" },
+      window: { app: "editor.exe", name: "Editor", title: "notes" },
       watching: false,
     },
     { start: today + 2 * HOUR, end: today + 3 * HOUR, window: null, watching: false },
     {
       start: today + 3 * HOUR,
       end: today + 5 * HOUR,
-      window: { app: "player.exe", title: "film" },
+      window: { app: "player.exe", name: "Player", title: "film" },
       watching: true,
     },
   ];
@@ -49,8 +59,61 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-test("shows a block's details after a click", async () => {
+function open(tab: string) {
   render(<App />);
+  fireEvent.click(screen.getByRole("tab", { name: tab }));
+}
+
+test("shows the time of each app", async () => {
+  render(<App />);
+  const row = await screen.findByRole("row", { name: /Editor/ });
+  expect(row.textContent).toBe("Editor3h 0m75%");
+  expect(screen.getByRole("region", { name: "Totals" }).textContent).toContain("4h 0m of active");
+});
+
+test("shows ten apps and the rest as Other", async () => {
+  totals = Array.from({ length: 12 }, (_, index) => ({
+    app: `${String(index)}.exe`,
+    name: `App ${String(index)}`,
+    total: HOUR,
+  }));
+  render(<App />);
+  expect((await screen.findByRole("row", { name: /Other/ })).textContent).toBe("Other2h 0m17%");
+  expect(screen.getAllByRole("row")).toHaveLength(11);
+
+  fireEvent.click(screen.getByRole("button", { name: "Show all 12 apps" }));
+  expect(screen.getAllByRole("row")).toHaveLength(12);
+});
+
+test("shows the totals of a week and a month", async () => {
+  render(<App />);
+  for (const period of ["week", "month"] as const) {
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${period}$`, "i") }));
+    const { start, end } = periodRange(today, period);
+    await waitFor(() => {
+      expect(calls).toContain(`GET /api/totals?from=${String(start)}&to=${String(end)}`);
+    });
+  }
+});
+
+test("remembers the chosen theme", () => {
+  open("Settings");
+  return screen.findByRole("radio", { name: "Dark" }).then((dark) => {
+    fireEvent.click(dark);
+    expect(document.documentElement.style.colorScheme).toBe("dark");
+    expect(readTheme()).toBe("dark");
+  });
+});
+
+test("imports from ActivityWatch", async () => {
+  open("Settings");
+  fireEvent.click(await screen.findByRole("button", { name: "Import" }));
+  await screen.findByText("Done. 1,234 entries were added.");
+  expect(calls).toContain("POST /api/import-activitywatch");
+});
+
+test("shows a block's details after a click", async () => {
+  open("Timeline");
   fireEvent.click(await screen.findByRole("button", { name: /^Editor, notes, 01:00 to 02:00/ }));
 
   const details = screen.getByRole("region", { name: "Details" });
@@ -59,25 +122,26 @@ test("shows a block's details after a click", async () => {
 });
 
 test("stops tracking an app and tracks it again", async () => {
-  render(<App />);
+  open("Timeline");
   fireEvent.click(await screen.findByRole("button", { name: /^Editor/ }));
   fireEvent.click(screen.getByRole("button", { name: "Stop tracking this app" }));
 
   await screen.findByRole("button", { name: "Not tracked anymore" });
   expect(calls).toContain("PUT /api/excluded-apps/editor.exe");
 
+  fireEvent.click(screen.getByRole("tab", { name: "Settings" }));
   fireEvent.click(screen.getByRole("button", { name: "Track editor.exe again", hidden: true }));
-  await screen.findByRole("button", { name: "Stop tracking this app" });
+  await screen.findByText("Excluded apps (0)");
 });
 
 test("shows time spent watching", async () => {
-  render(<App />);
+  open("Timeline");
   fireEvent.click(await screen.findByRole("button", { name: /^Player, film, Watching, 03:00/ }));
   expect(screen.getByRole("region", { name: "Details" }).textContent).toContain("Watching 2h 0m");
 });
 
 test("stops counting videos as watching", async () => {
-  render(<App />);
+  open("Settings");
   const box = await screen.findByRole<HTMLInputElement>("checkbox", { name: /Count videos/ });
   expect(box.checked).toBe(true);
   fireEvent.click(box);
@@ -95,7 +159,7 @@ test("pauses tracking", async () => {
 });
 
 test("goes to the previous day", async () => {
-  render(<App />);
+  open("Timeline");
   await screen.findByRole("button", { name: /^Editor/ });
   blocks = [];
   fireEvent.click(screen.getByRole("button", { name: "Previous day" }));

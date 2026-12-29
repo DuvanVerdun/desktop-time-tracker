@@ -79,7 +79,8 @@ button:disabled {
 }
 
 .top,
-.day-picker,
+.line,
+.tabs,
 .toolbar,
 .details header {
   display: flex;
@@ -90,6 +91,34 @@ button:disabled {
 
 .top {
   gap: 16px;
+}
+
+nav.top {
+  justify-content: space-between;
+}
+
+.tabs {
+  gap: 0;
+}
+
+.tabs button {
+  border-radius: 0;
+  margin-left: -1px;
+}
+
+.tabs button:first-child {
+  border-radius: 6px 0 0 6px;
+  margin-left: 0;
+}
+
+.tabs button:last-child {
+  border-radius: 0 6px 6px 0;
+}
+
+.tabs button[aria-selected="true"],
+.tabs button[aria-pressed="true"] {
+  color: var(--page);
+  background: var(--text);
 }
 
 .paused {
@@ -110,10 +139,7 @@ button:disabled {
   color: var(--muted);
 }
 
-.chart,
-.details,
-.setting,
-.excluded {
+.card {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -127,8 +153,7 @@ button:disabled {
 
 .hint,
 .when,
-.setting p,
-.excluded p {
+.card > p:not(.hero) {
   color: var(--muted);
 }
 
@@ -302,15 +327,73 @@ button:disabled {
   white-space: nowrap;
 }
 
-.setting label {
+.card label {
   display: flex;
   align-items: center;
   gap: 8px;
   cursor: pointer;
 }
 
-.setting p {
+.card > p:not(.hero),
+.card > .line {
   margin-top: 8px;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 0;
+}
+
+.choices legend {
+  float: left;
+  padding: 0;
+}
+
+.hero strong {
+  font-size: 32px;
+  font-weight: 600;
+}
+
+.totals {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+}
+
+.totals th {
+  width: 1%;
+  max-width: 220px;
+  padding-right: 16px;
+  font-weight: inherit;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.totals tr {
+  height: 34px;
+}
+
+.bar-cell {
+  min-width: 60px;
+}
+
+.bar {
+  display: block;
+  height: 16px;
+  min-width: 2px;
+  border-radius: 0 4px 4px 0;
+}
+
+.number {
+  width: 1%;
+  padding-left: 16px;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .excluded summary {

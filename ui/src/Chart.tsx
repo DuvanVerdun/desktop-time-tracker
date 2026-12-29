@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { Block } from "./api";
-import { appColor, appName } from "./apps";
+import { appColor } from "./apps";
 import { toLanes, toMarks, watchingTime, type Mark } from "./lanes";
 import { formatDuration, formatTime, ticks, type Range } from "./time";
 import { pan, zoom } from "./view";
@@ -26,12 +26,12 @@ function place(range: Range, view: Range): CSSProperties {
   return { left: `${String(left)}%`, width: `${String(percent(range.end) - left)}%` };
 }
 
-function describe(app: string | null, mark: Mark): string {
+function describe(name: string, mark: Mark): string {
   const titles = new Set(mark.blocks.map((block) => block.window?.title));
   const title = titles.size === 1 ? mark.blocks[0]?.window?.title : `${String(titles.size)} titles`;
   const times = `${formatTime(mark.start)} to ${formatTime(mark.end)}`;
   const watching = watchingTime(mark.blocks) > 0 && "Watching";
-  return [appName(app), title, watching, times, formatDuration(mark.end - mark.start)]
+  return [name, title, watching, times, formatDuration(mark.end - mark.start)]
     .filter(Boolean)
     .join("\n");
 }
@@ -92,7 +92,7 @@ export function Chart({ blocks, day, view, selected, onView, onSelect }: Props) 
 
   return (
     <section
-      className="chart"
+      className="card"
       aria-label="Timeline"
       onKeyDown={(event) => {
         onKey(event.key);
@@ -150,7 +150,7 @@ export function Chart({ blocks, day, view, selected, onView, onSelect }: Props) 
           {shown.map((lane) => (
             <div key={lane.app ?? ""} className="name" title={lane.app ?? "Away from the keyboard"}>
               <span className="swatch" style={{ background: appColor(lane.app) }} />
-              {appName(lane.app)}
+              {lane.name}
             </div>
           ))}
         </div>
@@ -195,7 +195,7 @@ export function Chart({ blocks, day, view, selected, onView, onSelect }: Props) 
           {shown.map((lane) => (
             <div key={lane.app ?? ""} className="lane">
               {toMarks(lane.blocks, view, perPixel * SMALLEST_MARK_PX).map((mark) => {
-                const text = describe(lane.app, mark);
+                const text = describe(lane.name, mark);
                 const isSelected =
                   selected?.start === mark.start &&
                   selected.blocks[0]?.window?.app === mark.blocks[0]?.window?.app;

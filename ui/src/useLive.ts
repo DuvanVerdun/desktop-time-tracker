@@ -1,58 +1,51 @@
 import { useCallback, useEffect, useState } from "react";
-import { getStatus, getTimeline, type Block, type Status } from "./api";
-import type { Range } from "./time";
 
 const REFRESH_MS = 10_000;
 
-/** The data of the page and how to change it. */
-export interface TimelineData {
-  /** Null until the first answer for the day arrives. */
-  blocks: Block[] | null;
-  status: Status | null;
+/** Data from the tracker that stays up to date. */
+export interface Live<Data> {
+  /** Null until the first answer arrives. */
+  data: Data | null;
   error: string | null;
-  /** Runs a change and shows the status it returns. */
-  change: (action: Promise<Status>) => void;
+  /** Reads the data again now. */
+  reload: () => void;
 }
 
-function describe(problem: unknown): string {
+/** Explains a problem in words for the user. */
+export function describeProblem(problem: unknown): string {
   return problem instanceof TypeError
     ? "Can't reach the tracker. Is it running?"
     : String(problem instanceof Error ? problem.message : problem);
 }
 
-/** Loads a day and keeps it up to date. */
-export function useTimeline(day: Range): TimelineData {
-  const [loaded, setLoaded] = useState<{ start: number; blocks: Block[] } | null>(null);
-  const [status, setStatus] = useState<Status | null>(null);
+/** Loads data now and every few seconds. Data from an earlier `load` is never shown. */
+export function useLive<Data>(load: () => Promise<Data>): Live<Data> {
+  const [loaded, setLoaded] = useState<{ by: typeof load; data: Data } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const { start, end } = day;
+  const [asked, setAsked] = useState(0);
 
   useEffect(() => {
     let isCurrent = true;
-    const load = async () => {
+    const refresh = async () => {
       try {
-        const [blocks, newStatus] = await Promise.all([getTimeline(start, end), getStatus()]);
+        const data = await load();
         if (!isCurrent) return;
-        setLoaded({ start, blocks });
-        setStatus(newStatus);
+        setLoaded({ by: load, data });
         setError(null);
       } catch (problem) {
-        if (isCurrent) setError(describe(problem));
+        if (isCurrent) setError(describeProblem(problem));
       }
     };
-    void load();
-    const timer = setInterval(() => void load(), REFRESH_MS);
+    void refresh();
+    const timer = setInterval(() => void refresh(), REFRESH_MS);
     return () => {
       isCurrent = false;
       clearInterval(timer);
     };
-  }, [start, end]);
+  }, [load, asked]);
 
-  const change = useCallback((action: Promise<Status>) => {
-    action.then(setStatus, (problem: unknown) => {
-      setError(describe(problem));
-    });
+  const reload = useCallback(() => {
+    setAsked((times) => times + 1);
   }, []);
-
-  return { blocks: loaded?.start === start ? loaded.blocks : null, status, error, change };
+  return { data: loaded?.by === load ? loaded.data : null, error, reload };
 }

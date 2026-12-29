@@ -12,9 +12,10 @@ Windows -> tracker -> core -> db (SQLite file)
 
 | Folder | Job | May use |
 |---|---|---|
-| `src/core` | Rules: joining samples, AFK, watching, pause, exclusions | Nothing else |
+| `src/core` | Rules: joining samples, AFK, watching, pause, exclusions, totals | Nothing else |
+| `src/activitywatch` | Reads the history of the ActivityWatch on this PC | `core` |
 | `src/db` | Saves and reads entries | `core` |
-| `src/server` | Gives the page its data (JSON over HTTP) | `core`, `db` |
+| `src/server` | Gives the page its data (JSON over HTTP) | `core`, `db`, `activitywatch` |
 | `src/tracker` | The program: reads Windows, shows the tray icon, starts the rest | All of `src` |
 | `ui` | The timeline page | The server's API only |
 
@@ -44,13 +45,21 @@ Known limits: it can't tell if the user left during the video, it misses videos 
 
 Both take effect with the next sample. The user can pause from the tray or the page, and pausing ends when the program restarts. Excluded apps are changed on the page, saved in the database, and matched by program name, ignoring case. Excluding an app keeps what was already saved.
 
+## Totals
+
+Time away doesn't count, and watching does. Days start at midnight and weeks on Monday. The page shows the 10 most used apps and adds up the rest as "Other".
+
+## Import from ActivityWatch
+
+A button in Settings asks the ActivityWatch on this PC, through its local server, for apps, titles and time away. It takes the last 30 days, up to our first entry, so importing again adds nothing. Excluded apps are left out. The import is saved completely or not at all.
+
 ## Start with Windows
 
 The tray menu adds or removes the program in the current user's `Run` list in the Windows registry. Windows saves the full path, so turn it on again after moving the program. Turning it off in Task Manager also works, and the menu shows it.
 
 ## Data
 
-- One SQLite file, `DesktopTimeTracker\tracker.db`, in the user's local app data folder. A folder given when starting the program replaces it, which is useful for testing.
+- One SQLite file, `DesktopTimeTracker\tracker.db`, in the user's local app data folder. To test without touching it, start the program with another folder and port: `tracker.exe <folder> <port>`.
 - Window, AFK and watching entries are saved separately and combined when read, so the raw record is never rewritten.
 - Times are saved in UTC and shown in local time.
 - The current entry is saved every few seconds, so a crash loses little.
@@ -61,6 +70,8 @@ The tray menu adds or removes the program in the current user's `Run` list in th
 | Request | Job |
 |---|---|
 | `GET /api/timeline?from=&to=` | Blocks between two times, with AFK and watching time already applied |
+| `GET /api/totals?from=&to=` | Active time per app between two times |
+| `POST /api/import-activitywatch` | Import from ActivityWatch |
 | `GET /api/status` | Whether tracking is paused, whether videos count, and the excluded apps |
 | `PUT /api/paused` | Pause or resume |
 | `PUT /api/count-videos` | Turn "Watching" on or off |
@@ -72,7 +83,8 @@ Any website open in the browser can try to reach a local server. Ours accepts co
 
 ## Page
 
-- It asks for the chosen day again every 10 seconds.
+- The address remembers the open tab.
+- It asks for the shown data again every 10 seconds.
 - Time spent watching is striped.
 - Blocks too small to see are joined into one mark. Zooming in separates them.
 - Each app always has the same color. Names are always shown, because apps can share a color.

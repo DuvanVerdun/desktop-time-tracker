@@ -1,20 +1,42 @@
-import { dayRange, fromDateInput, toDateInput, type Range } from "./time";
+import { fromDateInput, periodRange, PERIODS, toDateInput, type Period, type Range } from "./time";
 
 interface Props {
-  day: Range;
+  range: Range;
+  period: Period;
   today: Range;
-  onChange: (day: Range) => void;
+  /** Shows the period that contains a moment. Null means today, also after midnight. */
+  onMove: (moment: number | null) => void;
+  /** Null when only days can be shown. */
+  onPeriod: ((period: Period) => void) | null;
 }
 
-/** Buttons and a date field to choose which day to show. */
-export function DayPicker({ day, today, onChange }: Props) {
-  const isToday = day.start === today.start;
+/** Buttons and a date field to choose which day, week or month to show. */
+export function PeriodPicker({ range, period, today, onMove, onPeriod }: Props) {
+  const isNow = range.end > today.start;
+  const move = (moment: number) => {
+    onMove(moment >= today.start ? null : moment);
+  };
   return (
-    <div className="day-picker">
+    <div className="line">
+      {onPeriod && (
+        <div className="tabs" role="group" aria-label="Period">
+          {PERIODS.map((name) => (
+            <button
+              key={name}
+              aria-pressed={period === name}
+              onClick={() => {
+                onPeriod(name);
+              }}
+            >
+              {name.charAt(0).toUpperCase() + name.slice(1)}
+            </button>
+          ))}
+        </div>
+      )}
       <button
-        aria-label="Previous day"
+        aria-label={`Previous ${period}`}
         onClick={() => {
-          onChange(dayRange(day.start, -1));
+          move(periodRange(range.start, period, -1).start);
         }}
       >
         ‹
@@ -22,26 +44,27 @@ export function DayPicker({ day, today, onChange }: Props) {
       <input
         type="date"
         aria-label="Day"
-        value={toDateInput(day.start)}
+        value={toDateInput(isNow ? today.start : range.start)}
         max={toDateInput(today.start)}
         onChange={(event) => {
           const chosen = fromDateInput(event.target.value);
-          if (chosen !== null) onChange(dayRange(chosen));
+          if (chosen !== null) move(chosen);
         }}
       />
       <button
-        aria-label="Next day"
-        disabled={isToday}
+        aria-label={`Next ${period}`}
+        disabled={isNow}
         onClick={() => {
-          onChange(dayRange(day.start, 1));
+          const next = periodRange(range.start, period, 1);
+          move(next.end > today.start ? today.start : next.start);
         }}
       >
         ›
       </button>
       <button
-        disabled={isToday}
+        disabled={isNow}
         onClick={() => {
-          onChange(today);
+          onMove(null);
         }}
       >
         Today

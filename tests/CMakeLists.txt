@@ -12,8 +12,8 @@ function(add_unit_tests name)
 endfunction()
 
 add_unit_tests(core_tests
-    SOURCES core/app_name_test.cpp core/controls_test.cpp core/recorder_test.cpp core/text_test.cpp
-        core/time_range_test.cpp core/timeline_test.cpp core/totals_test.cpp
+    SOURCES core/app_name_test.cpp core/browser_pages_test.cpp core/controls_test.cpp core/recorder_test.cpp core/text_test.cpp
+        core/time_range_test.cpp core/timeline_test.cpp core/totals_test.cpp core/website_test.cpp
     LIBRARIES core)
 add_unit_tests(activitywatch_tests
     SOURCES activitywatch/history_test.cpp LIBRARIES activitywatch web_libraries)

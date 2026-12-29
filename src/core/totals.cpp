@@ -2,22 +2,26 @@
 
 #include <algorithm>
 #include <map>
+#include <utility>
+
+#include "core/website.h"
 
 namespace core {
 
-std::vector<AppTotal> total_per_app(std::span<const Block> blocks) {
-    std::map<std::string, std::chrono::milliseconds> sums;
+std::vector<PlaceTotal> total_per_place(std::span<const Block> blocks) {
+    std::map<std::pair<std::string, std::string>, std::chrono::milliseconds> sums;
     for (const Block& block : blocks) {
         if (block.window) {
-            sums[block.window->app] += block.range.end - block.range.start;
+            sums[{block.window->app, website_of(block.window->address)}] +=
+                block.range.end - block.range.start;
         }
     }
-    std::vector<AppTotal> totals;
+    std::vector<PlaceTotal> totals;
     totals.reserve(sums.size());
-    for (const auto& [app, total] : sums) {
-        totals.push_back({.app = app, .total = total});
+    for (const auto& [place, total] : sums) {
+        totals.push_back({.app = place.first, .website = place.second, .total = total});
     }
-    std::ranges::stable_sort(totals, std::ranges::greater{}, &AppTotal::total);
+    std::ranges::stable_sort(totals, std::ranges::greater{}, &PlaceTotal::total);
     return totals;
 }
 

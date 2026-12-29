@@ -12,6 +12,9 @@ struct Window {
     std::string app;
     std::string title;
 
+    /// The web page, without private parts. Empty in windows that are not a website.
+    std::string address;
+
     bool operator==(const Window&) const = default;
 };
 

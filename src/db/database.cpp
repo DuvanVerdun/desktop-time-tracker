@@ -34,6 +34,10 @@ constexpr std::array kUpgrades{
         CREATE INDEX watching_entries_by_end ON watching_entries (end_ms);
         CREATE TABLE settings (name TEXT PRIMARY KEY, value INTEGER NOT NULL) STRICT;
     )sql",
+    R"sql(
+        ALTER TABLE window_entries ADD COLUMN address TEXT NOT NULL DEFAULT '';
+        CREATE TABLE title_filters (word TEXT PRIMARY KEY) STRICT;
+    )sql",
 };
 
 std::int64_t to_ms(core::TimePoint time) { return time.time_since_epoch().count(); }
@@ -81,12 +85,13 @@ void Database::upgrade() {
 
 core::EntryId Database::add_window(const core::WindowEntry& entry) {
     Statement insert(connection_.get(),
-                     "INSERT INTO window_entries (start_ms, end_ms, app, title) "
-                     "VALUES (?, ?, ?, ?) RETURNING id");
+                     "INSERT INTO window_entries (start_ms, end_ms, app, title, address) "
+                     "VALUES (?, ?, ?, ?, ?) RETURNING id");
     insert.bind(to_ms(entry.range.start))
         .bind(to_ms(entry.range.end))
         .bind(entry.window.app)
         .bind(entry.window.title)
+        .bind(entry.window.address)
         .step();
     return insert.integer(0);
 }
@@ -125,13 +130,14 @@ void Database::set_watching_end(core::EntryId id, core::TimePoint end) {
 
 std::vector<core::WindowEntry> Database::windows(const core::TimeRange& range) const {
     Statement rows(connection_.get(),
-                   "SELECT start_ms, end_ms, app, title FROM window_entries "
+                   "SELECT start_ms, end_ms, app, title, address FROM window_entries "
                    "WHERE end_ms > ? AND start_ms < ? ORDER BY start_ms");
     rows.bind(to_ms(range.start)).bind(to_ms(range.end));
     std::vector<core::WindowEntry> entries;
     while (rows.step()) {
         entries.push_back(
-            {.range = read_range(rows), .window = {.app = rows.text(2), .title = rows.text(3)}});
+            {.range = read_range(rows),
+             .window = {.app = rows.text(2), .title = rows.text(3), .address = rows.text(4)}});
     }
     return entries;
 }
@@ -192,13 +198,17 @@ void Database::set_counts_videos(bool counts) {
         .step();
 }
 
-std::vector<std::string> Database::excluded_apps() const {
-    Statement rows(connection_.get(), "SELECT app FROM excluded_apps ORDER BY app");
-    std::vector<std::string> apps;
+std::vector<std::string> Database::texts(std::string_view sql) const {
+    Statement rows(connection_.get(), sql);
+    std::vector<std::string> found;
     while (rows.step()) {
-        apps.push_back(rows.text(0));
+        found.push_back(rows.text(0));
     }
-    return apps;
+    return found;
+}
+
+std::vector<std::string> Database::excluded_apps() const {
+    return texts("SELECT app FROM excluded_apps ORDER BY app");
 }
 
 void Database::exclude_app(std::string_view app) {
@@ -209,6 +219,21 @@ void Database::exclude_app(std::string_view app) {
 
 void Database::include_app(std::string_view app) {
     Statement(connection_.get(), "DELETE FROM excluded_apps WHERE app = ?").bind(app).step();
+}
+
+std::vector<std::string> Database::title_filters() const {
+    return texts("SELECT word FROM title_filters ORDER BY word");
+}
+
+void Database::set_title_filters(std::span<const std::string> words) {
+    Transaction transaction(connection_.get());
+    execute(connection_.get(), "DELETE FROM title_filters");
+    for (const std::string& word : words) {
+        Statement(connection_.get(), "INSERT OR IGNORE INTO title_filters (word) VALUES (?)")
+            .bind(word)
+            .step();
+    }
+    transaction.commit();
 }
 
 }

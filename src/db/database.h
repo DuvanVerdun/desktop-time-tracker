@@ -58,6 +58,12 @@ class Database : public core::EntryStore {
     /// Allows an excluded app to be tracked again.
     void include_app(std::string_view app);
 
+    /// Returns the words that keep a window from being saved.
+    [[nodiscard]] std::vector<std::string> title_filters() const;
+
+    /// Replaces the words that keep a window from being saved.
+    void set_title_filters(std::span<const std::string> words);
+
   private:
     struct Closer {
         void operator()(sqlite3* connection) const;
@@ -67,6 +73,7 @@ class Database : public core::EntryStore {
     void set_end(std::string_view sql, core::EntryId id, core::TimePoint end);
     [[nodiscard]] std::vector<core::TimeRange> stretches(std::string_view sql,
                                                          const core::TimeRange& range) const;
+    [[nodiscard]] std::vector<std::string> texts(std::string_view sql) const;
     void upgrade();
 
     std::unique_ptr<sqlite3, Closer> connection_;

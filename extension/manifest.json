@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "Time Tracker",
+  "version": "1.0",
+  "description": "Tells the time tracker on this PC which website is in front.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAsaIDA/6dB/8pgTdmi2/LdgSOEVAiMA5HrwHMa3ht7gvusidk3rLlOh8QR7SJP2UHEwM3Ayu6ERE2Exoos193Rq1eKbRXhc5XhShtxpUG2VsNSsh8L5L/ym4yX9aora4J0PlHG/UpXkzBbv2sGkxnMDNCS/XE7UB4wgaWEL8gK9FFq9p0QLQ4aZWnCy48rD+iPuGDe+7oF2M68KilBhU8PENWs3OyW2layAg+6f0tVaDGSyDLNBjNTOZpBIkFUD4oCFgHKYpZkVsRFBokK3tShlLm1Ioe30s2yu3yyCZvtARZTANb5xLW/XCGK8wXrBHkJJgru1zNwg3/KSIf+6/XnwIDAQAB",
+  "minimum_chrome_version": "120",
+  "incognito": "not_allowed",
+  "permissions": ["tabs", "alarms", "storage"],
+  "host_permissions": ["http://127.0.0.1:5717/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {}
+}

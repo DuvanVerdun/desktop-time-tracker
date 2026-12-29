@@ -8,8 +8,8 @@ Recorder::Recorder(EntryStore& store, const Controls& controls)
     : store_(&store), controls_(&controls) {}
 
 bool Recorder::may_track(const Sample& sample) const {
-    const bool excluded = sample.window && controls_->excludes(sample.window->app);
-    return !controls_->paused() && !excluded;
+    const bool hidden = sample.hidden || (sample.window && controls_->hides(*sample.window));
+    return !controls_->paused() && !hidden;
 }
 
 void Recorder::record(const Sample& sample) {

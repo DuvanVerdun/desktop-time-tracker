@@ -238,6 +238,17 @@ TEST_F(RecorderTest, EndsTheEntryWhenThereIsNoWindow) {
     EXPECT_EQ(store.windows.at(0).range, range(0, 10));
 }
 
+TEST_F(RecorderTest, DoesNotRecordHiddenWindows) {
+    use(editor(), 0, 10);
+    recorder.record({.at = at(11), .window = std::nullopt, .hidden = true});
+    use(editor(), 12, 20);
+    recorder.finish();
+
+    ASSERT_EQ(store.windows.size(), 2);
+    EXPECT_EQ(store.windows.at(1).range, range(12, 20));
+    EXPECT_TRUE(store.afk.empty());
+}
+
 TEST_F(RecorderTest, StartsNewEntriesAfterHistoryChanges) {
     use(editor(), 0, 10);
     recorder.change_history([this] {

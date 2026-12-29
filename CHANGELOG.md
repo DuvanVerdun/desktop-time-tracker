@@ -2,8 +2,9 @@
 
 What changed for the user in each version, newest first. The rules are in [Development](docs/development.md#versions).
 
-## Unreleased
+## 0.2.0 (2026-12-29)
 
+- Added: "Watching", used instead of "Away" while the app in front plays a video with sound. A switch on the page turns it off.
 - Added: "Start with Windows" in the tray menu.
 - Added: the version number, shown when pointing at the tray icon.
 

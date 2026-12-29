@@ -47,6 +47,12 @@ class EntryStore {
 
     /// Moves the end of a saved AFK stretch.
     virtual void set_afk_end(EntryId id, TimePoint end) = 0;
+
+    /// Saves a new stretch of time watching a video.
+    virtual EntryId add_watching(const TimeRange& range) = 0;
+
+    /// Moves the end of a saved watching stretch.
+    virtual void set_watching_end(EntryId id, TimePoint end) = 0;
 };
 
 }

@@ -3,44 +3,25 @@
 #include <windows.h>
 
 #include <array>
-#include <filesystem>
-#include <memory>
 #include <string>
 #include <string_view>
+#include <utility>
 
+#include "tracker/program_name.h"
 #include "tracker/text.h"
+#include "tracker/video.h"
 #include "tracker/windows_error.h"
 
 namespace tracker {
 namespace {
 
-constexpr DWORD kLongestPath = 32'768;
 constexpr std::size_t kLongestTitle = 1024;
 constexpr std::wstring_view kStoreAppFrame = L"ApplicationFrameHost.exe";
-
-struct HandleCloser {
-    void operator()(HANDLE handle) const { CloseHandle(handle); }
-};
-using Handle = std::unique_ptr<void, HandleCloser>;
 
 DWORD process_of(HWND window) {
     DWORD process = 0;
     GetWindowThreadProcessId(window, &process);
     return process;
-}
-
-std::wstring program_name(DWORD process_id) {
-    const Handle process(OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, process_id));
-    if (!process) {
-        return {};
-    }
-    std::wstring path(kLongestPath, L'\0');
-    DWORD size = kLongestPath;
-    if (QueryFullProcessImageNameW(process.get(), 0, path.data(), &size) == FALSE) {
-        return {};
-    }
-    path.resize(size);
-    return std::filesystem::path(path).filename().wstring();
 }
 
 struct StoreAppSearch {
@@ -97,10 +78,13 @@ core::Sample take_sample(bool locked) {
         throw_windows_error("Could not read the time of the last input");
     }
     const auto now = static_cast<std::uint32_t>(GetTickCount64());
+    std::optional<core::Window> window = active_window();
+    const bool video = window && !locked && is_playing_video(to_utf16(window->app));
     return {.at = std::chrono::floor<std::chrono::milliseconds>(std::chrono::system_clock::now()),
-            .window = active_window(),
+            .window = std::move(window),
             .idle = idle_time(now, input.dwTime),
-            .locked = locked};
+            .locked = locked,
+            .video = video};
 }
 
 }

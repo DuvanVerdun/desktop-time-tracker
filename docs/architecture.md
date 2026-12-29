@@ -12,7 +12,7 @@ Windows -> tracker -> core -> db (SQLite file)
 
 | Folder | Job | May use |
 |---|---|---|
-| `src/core` | Rules: joining samples, AFK, pause, exclusions | Nothing else |
+| `src/core` | Rules: joining samples, AFK, watching, pause, exclusions | Nothing else |
 | `src/db` | Saves and reads entries | `core` |
 | `src/server` | Gives the page its data (JSON over HTTP) | `core`, `db` |
 | `src/tracker` | The program: reads Windows, shows the tray icon, starts the rest | All of `src` |
@@ -22,12 +22,23 @@ Only `src/tracker` calls Windows to read activity, so `core` can be tested with 
 
 ## Recording
 
-1. Every second, `tracker` takes a sample: app, title, time since last input, and whether the screen is locked.
+1. Every second, `tracker` takes a sample: app, title, time since last input, whether the app is playing a video, and whether the screen is locked.
 2. `core` drops the sample if tracking is paused or the app is excluded. Dropped samples are never saved.
 3. If the sample matches the current entry, the entry gets longer. Otherwise a new entry starts.
 4. A gap in samples (sleep, pause, excluded app) always ends the entry, so missing time is never counted.
 
-AFK starts after 3 minutes without input, counted from the last input, or as soon as the screen locks.
+AFK starts after 3 minutes without input or video, counted from the last of them, or as soon as the screen locks.
+
+## Watching
+
+A video in the active app counts as "Watching" after 3 minutes without input. Once the user is AFK, only input ends it, so a video that starts by itself does not count.
+
+An app is playing a video when both are true:
+
+- Something keeps the screen on. Videos do this, but music alone does not.
+- The app is playing sound.
+
+Known limits: it can't tell if the user left during the video, it misses videos without sound, and music in the active app counts if another app keeps the screen on. The page has a switch to turn it off, saved in the database. What was already saved stays.
 
 ## Pause and excluded apps
 
@@ -40,7 +51,7 @@ The tray menu adds or removes the program in the current user's `Run` list in th
 ## Data
 
 - One SQLite file, `DesktopTimeTracker\tracker.db`, in the user's local app data folder. A folder given when starting the program replaces it, which is useful for testing.
-- Window and AFK entries are saved separately and combined when read, so the raw record is never rewritten.
+- Window, AFK and watching entries are saved separately and combined when read, so the raw record is never rewritten.
 - Times are saved in UTC and shown in local time.
 - The current entry is saved every few seconds, so a crash loses little.
 - The database has a version number, and each change to its structure is a tested upgrade step.
@@ -49,9 +60,10 @@ The tray menu adds or removes the program in the current user's `Run` list in th
 
 | Request | Job |
 |---|---|
-| `GET /api/timeline?from=&to=` | Blocks between two times, with AFK time already applied |
-| `GET /api/status` | Whether tracking is paused, and the excluded apps |
+| `GET /api/timeline?from=&to=` | Blocks between two times, with AFK and watching time already applied |
+| `GET /api/status` | Whether tracking is paused, whether videos count, and the excluded apps |
 | `PUT /api/paused` | Pause or resume |
+| `PUT /api/count-videos` | Turn "Watching" on or off |
 | `PUT` or `DELETE /api/excluded-apps/<app>` | Exclude an app, or track it again |
 
 Everything else is a file of the page. The address is `http://localhost:5717`.
@@ -61,6 +73,7 @@ Any website open in the browser can try to reach a local server. Ours accepts co
 ## Page
 
 - It asks for the chosen day again every 10 seconds.
+- Time spent watching is striped.
 - Blocks too small to see are joined into one mark. Zooming in separates them.
 - Each app always has the same color. Names are always shown, because apps can share a color.
 

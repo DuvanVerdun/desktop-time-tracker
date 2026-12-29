@@ -4,6 +4,7 @@ Newest first. To change a decision, add a new entry and mark the old one "Replac
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-29 | "Watching" replaces AFK while the active app plays a video, on at first | Watching a video is not being away. Trade-off: leaving during a video still counts |
 | 2026-12-29 | Versions follow [Semantic Versioning](https://semver.org), and 1.0.0 is the first version we would give to other people | The most common standard: the number alone tells how big a change is |
 | 2026-12-29 | "Start with Windows" is a switch in the tray menu, off at first | The user decides, and it needs no installer or administrator rights |
 | 2026-12-28 | cpp-httplib for the server and nlohmann/json for its data | Small, popular, and only need their header files |

@@ -22,12 +22,23 @@ class Database : public core::EntryStore {
     void set_window_end(core::EntryId id, core::TimePoint end) override;
     core::EntryId add_afk(const core::TimeRange& range) override;
     void set_afk_end(core::EntryId id, core::TimePoint end) override;
+    core::EntryId add_watching(const core::TimeRange& range) override;
+    void set_watching_end(core::EntryId id, core::TimePoint end) override;
 
     /// Returns the window entries that overlap the range, oldest first.
     [[nodiscard]] std::vector<core::WindowEntry> windows(const core::TimeRange& range) const;
 
     /// Returns the AFK stretches that overlap the range, oldest first.
     [[nodiscard]] std::vector<core::TimeRange> afk(const core::TimeRange& range) const;
+
+    /// Returns the stretches of watching a video that overlap the range, oldest first.
+    [[nodiscard]] std::vector<core::TimeRange> watching(const core::TimeRange& range) const;
+
+    /// Tells whether watching a video counts as active time. True until it is changed.
+    [[nodiscard]] bool counts_videos() const;
+
+    /// Remembers whether watching a video counts as active time.
+    void set_counts_videos(bool counts);
 
     /// Returns the apps that must not be tracked.
     [[nodiscard]] std::vector<std::string> excluded_apps() const;
@@ -44,6 +55,10 @@ class Database : public core::EntryStore {
     };
 
     void execute(const char* sql);
+    core::EntryId add_stretch(std::string_view sql, const core::TimeRange& range);
+    void set_end(std::string_view sql, core::EntryId id, core::TimePoint end);
+    [[nodiscard]] std::vector<core::TimeRange> stretches(std::string_view sql,
+                                                         const core::TimeRange& range) const;
     void upgrade();
 
     std::unique_ptr<sqlite3, Closer> connection_;

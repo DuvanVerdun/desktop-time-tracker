@@ -26,6 +26,15 @@ class DatabaseTest : public testing::Test {
 
     [[nodiscard]] std::filesystem::path file() const { return folder_ / "test.db"; }
 
+    void run(const char* sql) const {
+        const std::u8string path = file().u8string();
+        sqlite3* connection = nullptr;
+        ASSERT_EQ(sqlite3_open(std::string(path.begin(), path.end()).c_str(), &connection),
+                  SQLITE_OK);
+        EXPECT_EQ(sqlite3_exec(connection, sql, nullptr, nullptr, nullptr), SQLITE_OK);
+        ASSERT_EQ(sqlite3_close(connection), SQLITE_OK);
+    }
+
   private:
     std::filesystem::path folder_;
 };
@@ -43,12 +52,15 @@ TEST_F(DatabaseTest, MovesTheEndOfAnEntry) {
     const auto window =
         database.add_window({.range = range(10, 10), .window = {.app = "a.exe", .title = "A"}});
     const auto afk = database.add_afk(range(12, 12));
+    const auto watching = database.add_watching(range(14, 14));
 
     database.set_window_end(window, at(30));
     database.set_afk_end(afk, at(25));
+    database.set_watching_end(watching, at(18));
 
     EXPECT_EQ(database.windows(range(0, 100)).at(0).range, range(10, 30));
     EXPECT_EQ(database.afk(range(0, 100)), std::vector{range(12, 25)});
+    EXPECT_EQ(database.watching(range(0, 100)), std::vector{range(14, 18)});
 }
 
 TEST_F(DatabaseTest, ReturnsOnlyOverlappingEntriesOldestFirst) {
@@ -76,15 +88,31 @@ TEST_F(DatabaseTest, RemembersExcludedApps) {
     EXPECT_EQ(database.excluded_apps(), std::vector<std::string>{"b.exe"});
 }
 
+TEST_F(DatabaseTest, RemembersWhetherVideosCount) {
+    EXPECT_TRUE(Database(file()).counts_videos());
+    Database(file()).set_counts_videos(false);
+    EXPECT_FALSE(Database(file()).counts_videos());
+    Database(file()).set_counts_videos(true);
+    EXPECT_TRUE(Database(file()).counts_videos());
+}
+
+TEST_F(DatabaseTest, UpgradesTheFirstVersionAndKeepsItsEntries) {
+    const core::WindowEntry entry{.range = range(10, 20), .window = {.app = "a.exe", .title = "A"}};
+    Database(file()).add_window(entry);
+    run("DROP TABLE watching_entries; DROP TABLE settings; PRAGMA user_version = 1");
+
+    Database upgraded(file());
+    upgraded.add_watching(range(12, 15));
+
+    EXPECT_EQ(upgraded.windows(range(0, 100)), std::vector{entry});
+    EXPECT_EQ(upgraded.watching(range(0, 100)), std::vector{range(12, 15)});
+}
+
 TEST_F(DatabaseTest, RefusesFilesFromANewerVersion) {
     {
         const Database create(file());
     }
-    const std::u8string path = file().u8string();
-    sqlite3* connection = nullptr;
-    ASSERT_EQ(sqlite3_open(std::string(path.begin(), path.end()).c_str(), &connection), SQLITE_OK);
-    Statement(connection, "PRAGMA user_version = 999").step();
-    ASSERT_EQ(sqlite3_close(connection), SQLITE_OK);
+    run("PRAGMA user_version = 999");
 
     EXPECT_THROW(const Database newer(file()), DatabaseError);
 }

@@ -1,5 +1,6 @@
-add_library(tracker_parts STATIC autostart.cpp sampler.cpp text.cpp tray.cpp windows_error.cpp)
-target_link_libraries(tracker_parts PUBLIC core PRIVATE wtsapi32)
+add_library(tracker_parts STATIC
+    autostart.cpp program_name.cpp sampler.cpp text.cpp tray.cpp video.cpp windows_error.cpp)
+target_link_libraries(tracker_parts PUBLIC core PRIVATE ole32 powrprof wtsapi32)
 target_compile_definitions(tracker_parts PRIVATE TRACKER_VERSION="${PROJECT_VERSION}")
 use_quality(tracker_parts)
 

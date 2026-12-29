@@ -40,8 +40,10 @@ class DatabaseTest : public testing::Test {
 };
 
 TEST_F(DatabaseTest, KeepsEntriesAfterReopening) {
-    const core::WindowEntry entry{.range = range(10, 20),
-                                  .window = {.app = "editor.exe", .title = "Año nuevo ✓"}};
+    const core::WindowEntry entry{
+        .range = range(10, 20),
+        .window = {
+            .app = "chrome.exe", .title = "Año nuevo ✓", .address = "https://example.com/a"}};
     Database(file()).add_window(entry);
 
     EXPECT_EQ(Database(file()).windows(range(0, 100)), std::vector{entry});
@@ -100,6 +102,16 @@ TEST_F(DatabaseTest, RemembersExcludedApps) {
     EXPECT_EQ(database.excluded_apps(), std::vector<std::string>{"b.exe"});
 }
 
+TEST_F(DatabaseTest, RemembersTitleFilters) {
+    Database database(file());
+    EXPECT_TRUE(database.title_filters().empty());
+    database.set_title_filters(std::vector<std::string>{"bank", "bank", "chat"});
+    EXPECT_EQ(database.title_filters(), (std::vector<std::string>{"bank", "chat"}));
+
+    database.set_title_filters({});
+    EXPECT_TRUE(database.title_filters().empty());
+}
+
 TEST_F(DatabaseTest, RemembersWhetherVideosCount) {
     EXPECT_TRUE(Database(file()).counts_videos());
     Database(file()).set_counts_videos(false);
@@ -111,7 +123,8 @@ TEST_F(DatabaseTest, RemembersWhetherVideosCount) {
 TEST_F(DatabaseTest, UpgradesTheFirstVersionAndKeepsItsEntries) {
     const core::WindowEntry entry{.range = range(10, 20), .window = {.app = "a.exe", .title = "A"}};
     Database(file()).add_window(entry);
-    run("DROP TABLE watching_entries; DROP TABLE settings; PRAGMA user_version = 1");
+    run("DROP TABLE watching_entries; DROP TABLE settings; DROP TABLE title_filters;"
+        "ALTER TABLE window_entries DROP COLUMN address; PRAGMA user_version = 1");
 
     Database upgraded(file());
     upgraded.add_watching(range(12, 15));

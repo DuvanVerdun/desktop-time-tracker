@@ -19,6 +19,9 @@ struct Sample {
 
     /// The active app is playing a video.
     bool video = false;
+
+    /// The active window must not be recorded.
+    bool hidden = false;
 };
 
 /// Turns samples into saved window, AFK and watching entries. Safe to use from several threads.

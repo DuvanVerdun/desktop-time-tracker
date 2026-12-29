@@ -7,6 +7,7 @@
 #include <string_view>
 #include <vector>
 
+#include "core/entries.h"
 #include "core/text.h"
 
 namespace core {
@@ -15,8 +16,9 @@ namespace core {
 /// from several threads.
 class Controls {
   public:
-    /// Starts unpaused, with these apps excluded.
-    explicit Controls(const std::vector<std::string>& excluded_apps, bool counts_videos = true);
+    /// Starts unpaused, with these apps excluded and these words filtered.
+    explicit Controls(const std::vector<std::string>& excluded_apps, bool counts_videos = true,
+                      std::vector<std::string> title_filters = {});
 
     /// Tells whether tracking is paused.
     [[nodiscard]] bool paused() const;
@@ -30,8 +32,9 @@ class Controls {
     /// Changes whether watching a video counts as active time.
     void set_counts_videos(bool counts);
 
-    /// Tells whether an app must not be tracked.
-    [[nodiscard]] bool excludes(std::string_view app) const;
+    /// Tells whether a window must not be recorded, because its app is excluded or its title or
+    /// address contains a filtered word.
+    [[nodiscard]] bool hides(const Window& window) const;
 
     /// Returns the excluded apps in alphabetical order.
     [[nodiscard]] std::vector<std::string> excluded_apps() const;
@@ -42,11 +45,18 @@ class Controls {
     /// Tracks an excluded app again.
     void include_app(std::string_view app);
 
+    /// Returns the filtered words in alphabetical order.
+    [[nodiscard]] std::vector<std::string> title_filters() const;
+
+    /// Replaces the filtered words.
+    void set_title_filters(std::vector<std::string> words);
+
   private:
     std::atomic<bool> paused_ = false;
     std::atomic<bool> counts_videos_;
     mutable std::mutex mutex_;
     std::set<std::string, LessIgnoringCase> excluded_apps_;
+    std::vector<std::string> title_filters_;
 };
 
 }

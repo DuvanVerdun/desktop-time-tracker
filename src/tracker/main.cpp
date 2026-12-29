@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "core/browser_pages.h"
 #include "core/controls.h"
 #include "core/recorder.h"
 #include "db/database.h"
@@ -108,14 +109,21 @@ void track(HINSTANCE program, const Options& options) {
     const ComReady com;
     std::filesystem::create_directories(options.folder);
     db::Database database(options.folder / "tracker.db");
-    core::Controls controls(database.excluded_apps(), database.counts_videos());
+    core::Controls controls(database.excluded_apps(), database.counts_videos(),
+                            database.title_filters());
+    core::BrowserPages pages;
     core::Recorder recorder(database, controls);
-    const server::Server server(database, controls, recorder, program_path().parent_path() / "web",
-                                options.port);
+    const server::Server server(database, controls, recorder, pages,
+                                program_path().parent_path() / "web", options.port);
     const tracker::Autostart autostart(program_path());
     tracker::Tray tray(
         program, controls,
-        {.tick = [&recorder](bool locked) { recorder.record(tracker::take_sample(locked)); },
+        {.tick =
+             [&recorder, &pages](bool locked) {
+                 core::Sample sample = tracker::take_sample(locked);
+                 pages.complete(sample);
+                 recorder.record(sample);
+             },
          .open_timeline = [port = server.port()] { open_timeline(port); },
          .starts_with_windows = [&autostart] { return autostart.enabled(); },
          .set_start_with_windows =

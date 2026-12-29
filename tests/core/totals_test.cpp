@@ -7,21 +7,35 @@ namespace {
 
 using std::chrono::milliseconds;
 
-Block block(int start, int end, const char* app, bool watching = false) {
+Block block(int start, int end, const char* app, bool watching = false, const char* address = "") {
     return {.range = {.start = TimePoint{milliseconds{start}}, .end = TimePoint{milliseconds{end}}},
-            .window = Window{.app = app, .title = ""},
+            .window = Window{.app = app, .title = "", .address = address},
             .watching = watching};
 }
 
-TEST(TotalsTest, AddsUpEachAppLongestFirst) {
+TEST(TotalsTest, AddsUpEachPlaceLongestFirst) {
     Block away = block(30, 1000, "");
     away.window.reset();
     const std::vector<Block> blocks{block(0, 10, "a.exe"), block(10, 30, "b.exe"), away,
                                     block(1000, 1015, "a.exe", true)};
 
-    EXPECT_EQ(total_per_app(blocks),
-              (std::vector<AppTotal>{{.app = "a.exe", .total = milliseconds{25}},
-                                     {.app = "b.exe", .total = milliseconds{20}}}));
+    EXPECT_EQ(
+        total_per_place(blocks),
+        (std::vector<PlaceTotal>{{.app = "a.exe", .website = "", .total = milliseconds{25}},
+                                 {.app = "b.exe", .website = "", .total = milliseconds{20}}}));
+}
+
+TEST(TotalsTest, SplitsABrowserByWebsite) {
+    const std::vector<Block> blocks{
+        block(0, 10, "chrome.exe"),
+        block(10, 15, "chrome.exe", false, "https://www.news.com/1"),
+        block(15, 16, "chrome.exe", false, "https://news.com/2"),
+    };
+
+    EXPECT_EQ(total_per_place(blocks),
+              (std::vector<PlaceTotal>{
+                  {.app = "chrome.exe", .website = "", .total = milliseconds{10}},
+                  {.app = "chrome.exe", .website = "news.com", .total = milliseconds{6}}}));
 }
 
 }

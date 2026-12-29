@@ -3,6 +3,7 @@
 #include <httplib.h>
 
 #include <charconv>
+#include <functional>
 #include <nlohmann/json.hpp>
 #include <optional>
 #include <stdexcept>
@@ -38,7 +39,8 @@ json to_json(const core::Block& block) {
     }
     return {{"start", to_ms(block.range.start)},
             {"end", to_ms(block.range.end)},
-            {"window", std::move(window)}};
+            {"window", std::move(window)},
+            {"watching", block.watching}};
 }
 
 void reply(httplib::Response& response, const json& body) {
@@ -128,15 +130,10 @@ class Server::Implementation {
             give_timeline(request, response);
         });
         http_.Get("/api/status", [this](const auto&, auto& response) { give_status(response); });
-        http_.Put("/api/paused", [this](const auto& request, auto& response) {
-            const json body = json::parse(request.body, nullptr, false);
-            if (!body.is_object() || !body.value("paused", json{}).is_boolean()) {
-                refuse(response, httplib::StatusCode::BadRequest_400,
-                       "Send {\"paused\": true} or false.");
-                return;
-            }
-            controls_->set_paused(body.value("paused", false));
-            give_status(response);
+        add_switch("/api/paused", "paused", [this](bool paused) { controls_->set_paused(paused); });
+        add_switch("/api/count-videos", "countVideos", [this](bool counts) {
+            database_->set_counts_videos(counts);
+            controls_->set_counts_videos(counts);
         });
         http_.Put("/api/excluded-apps/:app", [this](const auto& request, auto& response) {
             const std::string& app = request.path_params.at("app");
@@ -152,6 +149,20 @@ class Server::Implementation {
         });
     }
 
+    void add_switch(const char* path, const char* name, std::function<void(bool)> change) {
+        http_.Put(path,
+                  [this, name, change = std::move(change)](const auto& request, auto& response) {
+                      const json body = json::parse(request.body, nullptr, false);
+                      if (!body.is_object() || !body.value(name, json{}).is_boolean()) {
+                          refuse(response, httplib::StatusCode::BadRequest_400,
+                                 ("Send {\"" + std::string(name) + "\": true} or false.").c_str());
+                          return;
+                      }
+                      change(body.value(name, false));
+                      give_status(response);
+                  });
+    }
+
     void give_timeline(const httplib::Request& request, httplib::Response& response) const {
         const auto from = read_time(request, "from");
         const auto to = read_time(request, "to");
@@ -163,15 +174,17 @@ class Server::Implementation {
         const core::TimeRange range{.start = *from, .end = *to};
         json blocks = json::array();
         for (const core::Block& block :
-             core::build_timeline(range, database_->windows(range), database_->afk(range))) {
+             core::build_timeline(range, database_->windows(range), database_->afk(range),
+                                  database_->watching(range))) {
             blocks.push_back(to_json(block));
         }
         reply(response, {{"blocks", std::move(blocks)}});
     }
 
     void give_status(httplib::Response& response) const {
-        reply(response,
-              {{"paused", controls_->paused()}, {"excludedApps", controls_->excluded_apps()}});
+        reply(response, {{"paused", controls_->paused()},
+                         {"countVideos", controls_->counts_videos()},
+                         {"excludedApps", controls_->excluded_apps()}});
     }
 
     db::Database* database_;

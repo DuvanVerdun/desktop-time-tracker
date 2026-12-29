@@ -21,6 +21,7 @@ class MemoryStore : public EntryStore {
   public:
     std::vector<WindowEntry> windows;
     std::vector<TimeRange> afk;
+    std::vector<TimeRange> watching;
 
     EntryId add_window(const WindowEntry& entry) override {
         windows.push_back(entry);
@@ -36,6 +37,13 @@ class MemoryStore : public EntryStore {
     void set_afk_end(EntryId id, TimePoint end) override {
         afk.at(static_cast<std::size_t>(id)).end = end;
     }
+    EntryId add_watching(const TimeRange& stretch) override {
+        watching.push_back(stretch);
+        return static_cast<EntryId>(watching.size()) - 1;
+    }
+    void set_watching_end(EntryId id, TimePoint end) override {
+        watching.at(static_cast<std::size_t>(id)).end = end;
+    }
 };
 
 class RecorderTest : public testing::Test {
@@ -44,6 +52,15 @@ class RecorderTest : public testing::Test {
         for (int second = from; second <= to; ++second) {
             recorder.record(
                 {.at = at(second), .window = window, .idle = idle + seconds{second - from}});
+        }
+    }
+
+    void watch(int from, int to, int last_input) {
+        for (int second = from; second <= to; ++second) {
+            recorder.record({.at = at(second),
+                             .window = browser(),
+                             .idle = seconds{second - last_input},
+                             .video = true});
         }
     }
 
@@ -146,6 +163,69 @@ TEST_F(RecorderTest, IsAfkAsSoonAsTheScreenLocks) {
               (std::vector<WindowEntry>{{.range = range(0, 10), .window = editor()}}));
     ASSERT_EQ(store.afk.size(), 1);
     EXPECT_EQ(store.afk.at(0), range(11, 20));
+}
+
+TEST_F(RecorderTest, CountsAVideoWithoutInputAsWatching) {
+    watch(0, 1000, 0);
+    recorder.finish();
+
+    EXPECT_EQ(store.watching, std::vector{range(0, 1000)});
+    EXPECT_TRUE(store.afk.empty());
+}
+
+TEST_F(RecorderTest, IsNotWatchingWhileTheUserIsActive) {
+    for (int second = 0; second <= 1000; ++second) {
+        recorder.record({.at = at(second), .window = browser(), .video = true});
+    }
+    recorder.finish();
+
+    EXPECT_TRUE(store.watching.empty());
+    EXPECT_TRUE(store.afk.empty());
+}
+
+TEST_F(RecorderTest, StartsWatchingWithTheVideo) {
+    use(browser(), 0, 100);
+    watch(101, 400, 0);
+    recorder.finish();
+
+    EXPECT_EQ(store.watching, std::vector{range(101, 400)});
+}
+
+TEST_F(RecorderTest, CountsAfkFromTheEndOfTheVideo) {
+    watch(0, 1000, 0);
+    use(browser(), 1001, 1300, seconds{1001});
+    recorder.finish();
+
+    EXPECT_EQ(store.watching, std::vector{range(0, 1000)});
+    EXPECT_EQ(store.afk, std::vector{range(1000, 1300)});
+}
+
+TEST_F(RecorderTest, StaysAfkWhenAVideoStartsByItself) {
+    use(browser(), 0, 300);
+    watch(301, 600, 0);
+    recorder.finish();
+
+    EXPECT_TRUE(store.watching.empty());
+    EXPECT_EQ(store.afk, std::vector{range(0, 600)});
+}
+
+TEST_F(RecorderTest, StopsWatchingWhenTheScreenLocks) {
+    watch(0, 500, 0);
+    recorder.record(
+        {.at = at(501), .window = browser(), .idle = seconds{501}, .locked = true, .video = true});
+    recorder.finish();
+
+    EXPECT_EQ(store.watching, std::vector{range(0, 500)});
+    EXPECT_EQ(store.afk, std::vector{range(500, 501)});
+}
+
+TEST_F(RecorderTest, CountsVideosAsAfkWhenTurnedOff) {
+    controls.set_counts_videos(false);
+    watch(0, 1000, 0);
+    recorder.finish();
+
+    EXPECT_TRUE(store.watching.empty());
+    EXPECT_EQ(store.afk, std::vector{range(0, 1000)});
 }
 
 TEST_F(RecorderTest, EndsTheEntryWhenThereIsNoWindow) {

@@ -74,11 +74,28 @@ void set_start_with_windows(const tracker::Autostart& autostart, bool enabled) {
     }
 }
 
+class ComReady {
+  public:
+    ComReady() {
+        const HRESULT result = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+        if (FAILED(result)) {
+            SetLastError(static_cast<DWORD>(HRESULT_CODE(result)));
+            tracker::throw_windows_error("Could not prepare Windows components");
+        }
+    }
+    ~ComReady() { CoUninitialize(); }
+    ComReady(const ComReady&) = delete;
+    ComReady& operator=(const ComReady&) = delete;
+    ComReady(ComReady&&) = delete;
+    ComReady& operator=(ComReady&&) = delete;
+};
+
 void track(HINSTANCE program) {
+    const ComReady com;
     const std::filesystem::path folder = data_folder();
     std::filesystem::create_directories(folder);
     db::Database database(folder / "tracker.db");
-    core::Controls controls(database.excluded_apps());
+    core::Controls controls(database.excluded_apps(), database.counts_videos());
     core::Recorder recorder(database, controls);
     const server::Server server(database, controls, program_path().parent_path() / "web");
     const tracker::Autostart autostart(program_path());

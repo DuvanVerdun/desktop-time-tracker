@@ -21,11 +21,34 @@ std::vector<TimeRange> cut_and_join(const TimeRange& range, std::span<const Time
     return joined;
 }
 
+void add_split(std::vector<Block>& blocks, const Block& block,
+               std::span<const TimeRange> watching) {
+    TimePoint from = block.range.start;
+    for (const TimeRange& stretch : watching) {
+        const auto part = overlap(block.range, stretch);
+        if (!part) {
+            continue;
+        }
+        if (from < part->start) {
+            blocks.push_back(
+                {.range = {.start = from, .end = part->start}, .window = block.window});
+        }
+        blocks.push_back({.range = *part, .window = block.window, .watching = true});
+        from = part->end;
+    }
+    if (from < block.range.end) {
+        blocks.push_back(
+            {.range = {.start = from, .end = block.range.end}, .window = block.window});
+    }
+}
+
 }
 
 std::vector<Block> build_timeline(const TimeRange& range, std::span<const WindowEntry> windows,
-                                  std::span<const TimeRange> afk) {
+                                  std::span<const TimeRange> afk,
+                                  std::span<const TimeRange> watching) {
     const std::vector<TimeRange> away = cut_and_join(range, afk);
+    const std::vector<TimeRange> watched = cut_and_join(range, watching);
     std::vector<Block> blocks;
     blocks.reserve(away.size() + windows.size());
     for (const TimeRange& stretch : away) {
@@ -42,8 +65,10 @@ std::vector<Block> build_timeline(const TimeRange& range, std::span<const Window
             const TimePoint next_away =
                 first_away == away.end() ? rest->end : std::min(first_away->start, rest->end);
             if (rest->start < next_away) {
-                blocks.push_back(
-                    {.range = {.start = rest->start, .end = next_away}, .window = entry.window});
+                add_split(
+                    blocks,
+                    {.range = {.start = rest->start, .end = next_away}, .window = entry.window},
+                    watched);
             }
             if (first_away == away.end()) {
                 break;

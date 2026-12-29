@@ -15,12 +15,16 @@ bool Controls::IgnoreCase::operator()(std::string_view a, std::string_view b) co
     return std::ranges::lexicographical_compare(a, b, {}, to_lower, to_lower);
 }
 
-Controls::Controls(const std::vector<std::string>& excluded_apps)
-    : excluded_apps_(excluded_apps.begin(), excluded_apps.end()) {}
+Controls::Controls(const std::vector<std::string>& excluded_apps, bool counts_videos)
+    : counts_videos_(counts_videos), excluded_apps_(excluded_apps.begin(), excluded_apps.end()) {}
 
 bool Controls::paused() const { return paused_; }
 
 void Controls::set_paused(bool paused) { paused_ = paused; }
+
+bool Controls::counts_videos() const { return counts_videos_; }
+
+void Controls::set_counts_videos(bool counts) { counts_videos_ = counts; }
 
 bool Controls::excludes(std::string_view app) const {
     const std::scoped_lock lock(mutex_);

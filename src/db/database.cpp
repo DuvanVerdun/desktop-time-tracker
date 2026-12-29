@@ -25,6 +25,15 @@ constexpr std::array kUpgrades{
         CREATE INDEX afk_entries_by_end ON afk_entries (end_ms);
         CREATE TABLE excluded_apps (app TEXT PRIMARY KEY COLLATE NOCASE) STRICT;
     )sql",
+    R"sql(
+        CREATE TABLE watching_entries (
+            id INTEGER PRIMARY KEY,
+            start_ms INTEGER NOT NULL,
+            end_ms INTEGER NOT NULL
+        ) STRICT;
+        CREATE INDEX watching_entries_by_end ON watching_entries (end_ms);
+        CREATE TABLE settings (name TEXT PRIMARY KEY, value INTEGER NOT NULL) STRICT;
+    )sql",
 };
 
 std::int64_t to_ms(core::TimePoint time) { return time.time_since_epoch().count(); }
@@ -86,25 +95,36 @@ core::EntryId Database::add_window(const core::WindowEntry& entry) {
     return insert.integer(0);
 }
 
-void Database::set_window_end(core::EntryId id, core::TimePoint end) {
-    Statement(connection_.get(), "UPDATE window_entries SET end_ms = ? WHERE id = ?")
-        .bind(to_ms(end))
-        .bind(id)
-        .step();
-}
-
-core::EntryId Database::add_afk(const core::TimeRange& range) {
-    Statement insert(connection_.get(),
-                     "INSERT INTO afk_entries (start_ms, end_ms) VALUES (?, ?) RETURNING id");
+core::EntryId Database::add_stretch(std::string_view sql, const core::TimeRange& range) {
+    Statement insert(connection_.get(), sql);
     insert.bind(to_ms(range.start)).bind(to_ms(range.end)).step();
     return insert.integer(0);
 }
 
+void Database::set_end(std::string_view sql, core::EntryId id, core::TimePoint end) {
+    Statement(connection_.get(), sql).bind(to_ms(end)).bind(id).step();
+}
+
+void Database::set_window_end(core::EntryId id, core::TimePoint end) {
+    set_end("UPDATE window_entries SET end_ms = ? WHERE id = ?", id, end);
+}
+
+core::EntryId Database::add_afk(const core::TimeRange& range) {
+    return add_stretch("INSERT INTO afk_entries (start_ms, end_ms) VALUES (?, ?) RETURNING id",
+                       range);
+}
+
 void Database::set_afk_end(core::EntryId id, core::TimePoint end) {
-    Statement(connection_.get(), "UPDATE afk_entries SET end_ms = ? WHERE id = ?")
-        .bind(to_ms(end))
-        .bind(id)
-        .step();
+    set_end("UPDATE afk_entries SET end_ms = ? WHERE id = ?", id, end);
+}
+
+core::EntryId Database::add_watching(const core::TimeRange& range) {
+    return add_stretch("INSERT INTO watching_entries (start_ms, end_ms) VALUES (?, ?) RETURNING id",
+                       range);
+}
+
+void Database::set_watching_end(core::EntryId id, core::TimePoint end) {
+    set_end("UPDATE watching_entries SET end_ms = ? WHERE id = ?", id, end);
 }
 
 std::vector<core::WindowEntry> Database::windows(const core::TimeRange& range) const {
@@ -120,16 +140,41 @@ std::vector<core::WindowEntry> Database::windows(const core::TimeRange& range) c
     return entries;
 }
 
-std::vector<core::TimeRange> Database::afk(const core::TimeRange& range) const {
-    Statement rows(connection_.get(),
-                   "SELECT start_ms, end_ms FROM afk_entries "
-                   "WHERE end_ms > ? AND start_ms < ? ORDER BY start_ms");
+std::vector<core::TimeRange> Database::stretches(std::string_view sql,
+                                                 const core::TimeRange& range) const {
+    Statement rows(connection_.get(), sql);
     rows.bind(to_ms(range.start)).bind(to_ms(range.end));
     std::vector<core::TimeRange> entries;
     while (rows.step()) {
         entries.push_back(read_range(rows));
     }
     return entries;
+}
+
+std::vector<core::TimeRange> Database::afk(const core::TimeRange& range) const {
+    return stretches(
+        "SELECT start_ms, end_ms FROM afk_entries "
+        "WHERE end_ms > ? AND start_ms < ? ORDER BY start_ms",
+        range);
+}
+
+std::vector<core::TimeRange> Database::watching(const core::TimeRange& range) const {
+    return stretches(
+        "SELECT start_ms, end_ms FROM watching_entries "
+        "WHERE end_ms > ? AND start_ms < ? ORDER BY start_ms",
+        range);
+}
+
+bool Database::counts_videos() const {
+    Statement row(connection_.get(), "SELECT value FROM settings WHERE name = 'count_videos'");
+    return !row.step() || row.integer(0) != 0;
+}
+
+void Database::set_counts_videos(bool counts) {
+    Statement(connection_.get(),
+              "INSERT OR REPLACE INTO settings (name, value) VALUES ('count_videos', ?)")
+        .bind(std::int64_t{counts})
+        .step();
 }
 
 std::vector<std::string> Database::excluded_apps() const {

@@ -34,13 +34,15 @@ class ServerTest : public testing::Test {
 TEST_F(ServerTest, GivesTheTimeline) {
     database.add_window({.range = range(0, 100), .window = {.app = "editor.exe", .title = "ñ"}});
     database.add_afk(range(60, 80));
+    database.add_watching(range(55, 60));
 
     const auto result = client.Get("/api/timeline?from=50&to=70");
 
     EXPECT_EQ(status_of(result), 200);
     EXPECT_EQ(body_of(result), json::parse(R"({"blocks": [
-        {"start": 50, "end": 60, "window": {"app": "editor.exe", "title": "ñ"}},
-        {"start": 60, "end": 70, "window": null}
+        {"start": 50, "end": 55, "window": {"app": "editor.exe", "title": "ñ"}, "watching": false},
+        {"start": 55, "end": 60, "window": {"app": "editor.exe", "title": "ñ"}, "watching": true},
+        {"start": 60, "end": 70, "window": null, "watching": false}
     ]})"));
 }
 
@@ -52,13 +54,21 @@ TEST_F(ServerTest, RefusesTimesItCannotRead) {
 }
 
 TEST_F(ServerTest, PausesAndResumes) {
-    EXPECT_EQ(body_of(client.Put("/api/paused", R"({"paused": true})", "application/json")),
-              json::parse(R"({"paused": true, "excludedApps": ["secret.exe"]})"));
+    EXPECT_EQ(
+        body_of(client.Put("/api/paused", R"({"paused": true})", "application/json")),
+        json::parse(R"({"paused": true, "countVideos": true, "excludedApps": ["secret.exe"]})"));
     EXPECT_TRUE(controls.paused());
 
     client.Put("/api/paused", R"({"paused": false})", "application/json");
     EXPECT_FALSE(controls.paused());
     EXPECT_EQ(status_of(client.Put("/api/paused", "nonsense", "application/json")), 400);
+}
+
+TEST_F(ServerTest, ChangesAndSavesWhetherVideosCount) {
+    client.Put("/api/count-videos", R"({"countVideos": false})", "application/json");
+
+    EXPECT_FALSE(controls.counts_videos());
+    EXPECT_FALSE(database.counts_videos());
 }
 
 TEST_F(ServerTest, ChangesAndSavesExcludedApps) {

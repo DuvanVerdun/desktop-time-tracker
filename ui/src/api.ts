@@ -9,11 +9,14 @@ export interface Block {
   start: number;
   end: number;
   window: Window | null;
+  /** The user was watching a video without touching the PC. */
+  watching: boolean;
 }
 
 /** What the tracker is allowed to record. */
 export interface Status {
   paused: boolean;
+  countVideos: boolean;
   excludedApps: string[];
 }
 
@@ -39,6 +42,11 @@ export function getStatus(): Promise<Status> {
 /** Pauses or resumes tracking. */
 export function setPaused(paused: boolean): Promise<Status> {
   return request("paused", { method: "PUT", body: JSON.stringify({ paused }) });
+}
+
+/** Chooses if watching a video counts as active time. */
+export function setCountVideos(countVideos: boolean): Promise<Status> {
+  return request("count-videos", { method: "PUT", body: JSON.stringify({ countVideos }) });
 }
 
 /** Stops tracking an app. */

@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { excludeApp, includeApp, setPaused } from "./api";
+import { excludeApp, includeApp, setCountVideos, setPaused } from "./api";
 import { Chart } from "./Chart";
+import { CountVideos } from "./CountVideos";
 import { DayPicker } from "./DayPicker";
 import { Details } from "./Details";
 import { ExcludedApps } from "./ExcludedApps";
@@ -73,6 +74,14 @@ export function App() {
           }}
           onClose={() => {
             setSelected(null);
+          }}
+        />
+      )}
+      {status && (
+        <CountVideos
+          counts={status.countVideos}
+          onChange={(counts) => {
+            change(setCountVideos(counts));
           }}
         />
       )}

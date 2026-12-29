@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { Block } from "./api";
 import { appColor, appName } from "./apps";
-import { toLanes, toMarks, type Mark } from "./lanes";
+import { toLanes, toMarks, watchingTime, type Mark } from "./lanes";
 import { formatDuration, formatTime, ticks, type Range } from "./time";
 import { pan, zoom } from "./view";
 
@@ -30,7 +30,8 @@ function describe(app: string | null, mark: Mark): string {
   const titles = new Set(mark.blocks.map((block) => block.window?.title));
   const title = titles.size === 1 ? mark.blocks[0]?.window?.title : `${String(titles.size)} titles`;
   const times = `${formatTime(mark.start)} to ${formatTime(mark.end)}`;
-  return [appName(app), title, times, formatDuration(mark.end - mark.start)]
+  const watching = watchingTime(mark.blocks) > 0 && "Watching";
+  return [appName(app), title, watching, times, formatDuration(mark.end - mark.start)]
     .filter(Boolean)
     .join("\n");
 }
@@ -201,10 +202,12 @@ export function Chart({ blocks, day, view, selected, onView, onSelect }: Props) 
                 return (
                   <button
                     key={mark.start}
-                    className="mark"
+                    className={
+                      mark.blocks.every((block) => block.watching) ? "mark watching" : "mark"
+                    }
                     aria-label={text.replaceAll("\n", ", ")}
                     aria-pressed={isSelected}
-                    style={{ ...place(mark, view), background: appColor(lane.app) }}
+                    style={{ ...place(mark, view), backgroundColor: appColor(lane.app) }}
                     onPointerMove={(event) => {
                       if (!drag.current?.moved || event.buttons === 0)
                         setTip({ text, x: event.clientX, y: event.clientY });

@@ -6,6 +6,7 @@ const block = (start: number, end: number, app: string | null, title = ""): Bloc
   start,
   end,
   window: app === null ? null : { app, title },
+  watching: false,
 });
 
 test("lanes are sorted by use, with time away last", () => {

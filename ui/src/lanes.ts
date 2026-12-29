@@ -50,6 +50,11 @@ export function toMarks(blocks: Block[], view: Range, smallest: number): Mark[] 
   return marks;
 }
 
+/** Adds up the time spent watching videos. */
+export function watchingTime(blocks: Block[]): number {
+  return blocks.reduce((sum, block) => sum + (block.watching ? block.end - block.start : 0), 0);
+}
+
 /** One title inside a mark, with the time spent on it. */
 export interface TitleTime {
   title: string;

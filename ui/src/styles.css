@@ -112,6 +112,7 @@ button:disabled {
 
 .chart,
 .details,
+.setting,
 .excluded {
   background: var(--surface);
   border: 1px solid var(--line);
@@ -126,6 +127,7 @@ button:disabled {
 
 .hint,
 .when,
+.setting p,
 .excluded p {
   color: var(--muted);
 }
@@ -233,6 +235,20 @@ button:disabled {
   cursor: pointer;
 }
 
+.watching {
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0 5px,
+    light-dark(rgb(255 255 255 / 45%), rgb(0 0 0 / 35%)) 5px 9px
+  );
+}
+
+.tag {
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
 .mark:hover {
   filter: brightness(1.12);
 }
@@ -284,6 +300,17 @@ button:disabled {
 
 .details li .when {
   white-space: nowrap;
+}
+
+.setting label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.setting p {
+  margin-top: 8px;
 }
 
 .excluded summary {

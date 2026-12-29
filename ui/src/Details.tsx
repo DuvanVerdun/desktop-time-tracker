@@ -1,5 +1,5 @@
 import { appColor, appName } from "./apps";
-import { titleTimes, type Mark } from "./lanes";
+import { titleTimes, watchingTime, type Mark } from "./lanes";
 import { formatDuration, formatTime } from "./time";
 
 const TITLES_SHOWN = 8;
@@ -15,6 +15,7 @@ interface Props {
 export function Details({ mark, excluded, onExclude, onClose }: Props) {
   const app = mark.blocks[0]?.window?.app ?? null;
   const titles = titleTimes(mark.blocks);
+  const watching = watchingTime(mark.blocks);
   const hidden = titles.length - TITLES_SHOWN;
   const isExcluded =
     app !== null && excluded.some((name) => name.toLowerCase() === app.toLowerCase());
@@ -26,6 +27,7 @@ export function Details({ mark, excluded, onExclude, onClose }: Props) {
         <span className="when">
           {formatTime(mark.start, true)} to {formatTime(mark.end, true)}
         </span>
+        {watching > 0 && <span className="tag">Watching {formatDuration(watching)}</span>}
         <strong>{formatDuration(titles.reduce((sum, { total }) => sum + total, 0))}</strong>
         {app !== null && (
           <button

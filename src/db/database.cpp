@@ -90,16 +90,34 @@ core::TimeRange read_range(const Statement& row) {
     return {.start = from_ms(row.integer(0)), .end = from_ms(row.integer(1))};
 }
 
+std::string to_utf8(const std::filesystem::path& path) {
+    const std::u8string text = path.u8string();
+    return {text.begin(), text.end()};
+}
+
+struct CopyCloser {
+    void operator()(sqlite3_backup* copy) const { sqlite3_backup_finish(copy); }
+};
+
+struct MutexLeaver {
+    void operator()(sqlite3_mutex* mutex) const { sqlite3_mutex_leave(mutex); }
+};
+
+/// Makes other threads wait before using the connection.
+std::unique_ptr<sqlite3_mutex, MutexLeaver> lock(sqlite3* connection) {
+    sqlite3_mutex* mutex = sqlite3_db_mutex(connection);
+    sqlite3_mutex_enter(mutex);
+    return std::unique_ptr<sqlite3_mutex, MutexLeaver>(mutex);
+}
+
 }
 
 void Database::Closer::operator()(sqlite3* connection) const { sqlite3_close_v2(connection); }
 
 Database::Database(const std::filesystem::path& file) {
-    const std::u8string path = file.u8string();
-    const std::string utf8_path(path.begin(), path.end());
     sqlite3* connection = nullptr;
     const int result = sqlite3_open_v2(
-        utf8_path.c_str(), &connection,
+        to_utf8(file).c_str(), &connection,
         SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FULLMUTEX, nullptr);
     connection_.reset(connection);
     if (result != SQLITE_OK) {
@@ -443,6 +461,25 @@ void Database::delete_inside(std::string_view table, const core::TimeRange& rang
         .bind(to_ms(range.start))
         .bind(to_ms(range.end))
         .step();
+}
+
+void Database::copy_to(const std::filesystem::path& file) const {
+    Statement(connection_.get(), "VACUUM INTO ?").bind(to_utf8(file)).step();
+}
+
+void Database::replace_with(const std::filesystem::path& file) {
+    const Database source(file);
+    const auto alone = lock(connection_.get());
+    std::unique_ptr<sqlite3_backup, CopyCloser> copy(
+        sqlite3_backup_init(connection_.get(), "main", source.connection_.get(), "main"));
+    if (!copy) {
+        throw_last_error(connection_.get());
+    }
+    const int result = sqlite3_backup_step(copy.get(), -1);
+    copy.reset();
+    if (result != SQLITE_DONE) {
+        throw_last_error(connection_.get());
+    }
 }
 
 }

@@ -17,8 +17,8 @@ add_unit_tests(core_tests
     LIBRARIES core)
 add_unit_tests(activitywatch_tests
     SOURCES activitywatch/history_test.cpp LIBRARIES activitywatch web_libraries)
-add_unit_tests(db_tests SOURCES db/database_test.cpp LIBRARIES db sqlite3)
+add_unit_tests(db_tests SOURCES db/backups_test.cpp db/database_test.cpp LIBRARIES db sqlite3)
 add_unit_tests(tracker_tests
     SOURCES tracker/autostart_test.cpp tracker/sampler_test.cpp tracker/text_test.cpp
     LIBRARIES tracker_parts)
-add_unit_tests(server_tests SOURCES server/server_test.cpp LIBRARIES server web_libraries)
+add_unit_tests(server_tests SOURCES server/export_test.cpp server/server_test.cpp LIBRARIES server web_libraries)

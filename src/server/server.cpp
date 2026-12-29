@@ -3,8 +3,10 @@
 #include <httplib.h>
 
 #include <algorithm>
+#include <array>
 #include <charconv>
 #include <chrono>
+#include <format>
 #include <functional>
 #include <nlohmann/json.hpp>
 #include <optional>
@@ -20,6 +22,7 @@
 #include "core/timeline.h"
 #include "core/totals.h"
 #include "core/website.h"
+#include "server/export.h"
 
 namespace server {
 namespace {
@@ -120,7 +123,28 @@ json to_json(const core::Block& block) {
 
 void reply(httplib::Response& response, const json& body) {
     response.set_header("Cache-Control", "no-store");
-    response.set_content(body.dump(), "application/json");
+    response.set_content(body.dump(-1, ' ', false, json::error_handler_t::replace),
+                         "application/json");
+}
+
+/// Gives a file that the browser saves instead of showing.
+void send_file(httplib::Response& response, const char* extension, const char* type,
+               const std::string& content) {
+    const auto today = std::chrono::floor<std::chrono::days>(
+        std::chrono::current_zone()->to_local(current_time()));
+    response.set_header(
+        "Content-Disposition",
+        std::format("attachment; filename=\"time-tracker-{:%F}.{}\"", today, extension));
+    response.set_header("Cache-Control", "no-store");
+    response.set_content(content, type);
+}
+
+/// Returns what separates the columns of a CSV file in the language of Windows.
+char read_list_separator() {
+    std::array<wchar_t, 4> text{};
+    const int length = GetLocaleInfoEx(LOCALE_NAME_USER_DEFAULT, LOCALE_SLIST, text.data(),
+                                       static_cast<int>(text.size()));
+    return length > 0 && text.front() == L';' ? ';' : ',';
 }
 
 void refuse(httplib::Response& response, int status, const char* reason) {
@@ -144,10 +168,11 @@ std::optional<core::TimeRange> read_range(const httplib::Request& request,
 
 class Server::Implementation {
   public:
-    Implementation(db::Database& database, core::Controls& controls, core::Recorder& recorder,
-                   core::BrowserPages& pages, const std::filesystem::path& web_folder, int port,
-                   int activitywatch_port)
+    Implementation(db::Database& database, db::Backups& backups, core::Controls& controls,
+                   core::Recorder& recorder, core::BrowserPages& pages,
+                   const std::filesystem::path& web_folder, int port, int activitywatch_port)
         : database_(&database),
+          backups_(&backups),
           controls_(&controls),
           recorder_(&recorder),
           pages_(&pages),
@@ -241,6 +266,7 @@ class Server::Implementation {
         });
         add_category_routes();
         add_history_routes();
+        add_file_routes();
         http_.Put("/api/excluded-apps/:app", [this](const auto& request, auto& response) {
             const std::string& app = request.path_params.at("app");
             database_->exclude_app(app);
@@ -293,8 +319,25 @@ class Server::Implementation {
         http_.Delete("/api/entries", [this](const auto& request, auto& response) {
             if (const auto range = read_range(request, response)) {
                 recorder_->change_history([&] { database_->delete_range(*range); });
+                backups_->delete_range(*range);
                 reply(response, json::object());
             }
+        });
+    }
+
+    void add_file_routes() {
+        http_.Get("/api/export/csv", [this](const auto&, auto& response) {
+            send_file(response, "csv", "text/csv",
+                      to_csv(read_blocks(kAllTime), database_->categories(),
+                             *std::chrono::current_zone(), read_list_separator()));
+        });
+        http_.Get("/api/export/json", [this](const auto&, auto& response) {
+            send_file(response, "json", "application/json",
+                      to_json_file(read_blocks(kAllTime), database_->categories()));
+        });
+        http_.Get("/api/backups", [this](const auto&, auto& response) { give_backups(response); });
+        http_.Post("/api/backups/:name/restore", [this](const auto& request, auto& response) {
+            restore(request.path_params.at("name"), response);
         });
     }
 
@@ -497,6 +540,24 @@ class Server::Implementation {
         give_categories(response);
     }
 
+    void give_backups(httplib::Response& response) const {
+        reply(response, {{"names", backups_->names()}, {"problem", backups_->problem()}});
+    }
+
+    void restore(const std::string& name, httplib::Response& response) {
+        bool found = false;
+        recorder_->change_history([&] {
+            found = backups_->restore(name);
+            controls_->load(database_->excluded_apps(), database_->counts_videos(),
+                            database_->title_filters());
+        });
+        if (!found) {
+            refuse(response, httplib::StatusCode::NotFound_404, "This backup is gone.");
+            return;
+        }
+        give_backups(response);
+    }
+
     void give_status(httplib::Response& response) const {
         reply(response, {{"paused", controls_->paused()},
                          {"countVideos", controls_->counts_videos()},
@@ -507,6 +568,7 @@ class Server::Implementation {
     }
 
     db::Database* database_;
+    db::Backups* backups_;
     core::Controls* controls_;
     core::Recorder* recorder_;
     core::BrowserPages* pages_;
@@ -517,10 +579,10 @@ class Server::Implementation {
     std::jthread thread_;
 };
 
-Server::Server(db::Database& database, core::Controls& controls, core::Recorder& recorder,
-               core::BrowserPages& pages, const std::filesystem::path& web_folder, int port,
-               int activitywatch_port)
-    : implementation_(std::make_unique<Implementation>(database, controls, recorder, pages,
+Server::Server(db::Database& database, db::Backups& backups, core::Controls& controls,
+               core::Recorder& recorder, core::BrowserPages& pages,
+               const std::filesystem::path& web_folder, int port, int activitywatch_port)
+    : implementation_(std::make_unique<Implementation>(database, backups, controls, recorder, pages,
                                                        web_folder, port, activitywatch_port)) {}
 
 Server::~Server() = default;

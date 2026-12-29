@@ -20,6 +20,10 @@ class Controls {
     explicit Controls(const std::vector<std::string>& excluded_apps, bool counts_videos = true,
                       std::vector<std::string> title_filters = {});
 
+    /// Replaces everything but the pause.
+    void load(const std::vector<std::string>& excluded_apps, bool counts_videos,
+              std::vector<std::string> title_filters);
+
     /// Tells whether tracking is paused.
     [[nodiscard]] bool paused() const;
 
@@ -53,7 +57,7 @@ class Controls {
 
   private:
     std::atomic<bool> paused_ = false;
-    std::atomic<bool> counts_videos_;
+    std::atomic<bool> counts_videos_ = true;
     mutable std::mutex mutex_;
     std::set<std::string, LessIgnoringCase> excluded_apps_;
     std::vector<std::string> title_filters_;

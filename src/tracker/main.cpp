@@ -3,16 +3,22 @@
 #include <shellapi.h>
 #include <shlobj.h>
 
+#include <chrono>
+#include <condition_variable>
 #include <exception>
 #include <filesystem>
 #include <memory>
+#include <mutex>
 #include <span>
+#include <stop_token>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include "core/browser_pages.h"
 #include "core/controls.h"
 #include "core/recorder.h"
+#include "db/backups.h"
 #include "db/database.h"
 #include "server/server.h"
 #include "tracker/autostart.h"
@@ -26,6 +32,8 @@ namespace {
 constexpr const wchar_t* kSingleInstance = L"Local\\DesktopTimeTracker";
 
 constexpr DWORD kLongestPath = 32'768;
+
+constexpr std::chrono::minutes kBackupCheck{1};
 
 struct HandleCloser {
     void operator()(HANDLE handle) const { CloseHandle(handle); }
@@ -89,6 +97,20 @@ void set_start_with_windows(const tracker::Autostart& autostart, bool enabled) {
     }
 }
 
+/// Makes the backup of each day in the background, even if the program stays open for days.
+std::jthread start_daily_backups(db::Backups& backups) {
+    return std::jthread([&backups](const std::stop_token& stop) {
+        std::mutex mutex;
+        std::condition_variable_any wake;
+        std::unique_lock lock(mutex);
+        while (!stop.stop_requested()) {
+            backups.save_daily(
+                std::chrono::floor<std::chrono::milliseconds>(std::chrono::system_clock::now()));
+            wake.wait_for(lock, stop, kBackupCheck, [] { return false; });
+        }
+    });
+}
+
 class ComReady {
   public:
     ComReady() {
@@ -113,7 +135,9 @@ void track(HINSTANCE program, const Options& options) {
                             database.title_filters());
     core::BrowserPages pages;
     core::Recorder recorder(database, controls);
-    const server::Server server(database, controls, recorder, pages,
+    db::Backups backups(database, options.folder / "backups");
+    const std::jthread daily_backups = start_daily_backups(backups);
+    const server::Server server(database, backups, controls, recorder, pages,
                                 program_path().parent_path() / "web", options.port);
     const tracker::Autostart autostart(program_path());
     tracker::Tray tray(

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <optional>
 #include <span>
 #include <vector>
@@ -15,6 +16,9 @@ struct Block {
 
     /// The user was watching a video in the window without touching the PC.
     bool watching = false;
+
+    /// The category, or 0 for "Other". It is filled in later, by a Categorizer.
+    std::int64_t category = 0;
 
     bool operator==(const Block&) const = default;
 };

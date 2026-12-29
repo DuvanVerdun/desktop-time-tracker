@@ -2,6 +2,7 @@
 
 #include <httplib.h>
 
+#include <algorithm>
 #include <charconv>
 #include <chrono>
 #include <functional>
@@ -12,6 +13,8 @@
 #include <thread>
 
 #include "core/app_name.h"
+#include "core/categories.h"
+#include "core/text.h"
 #include "core/timeline.h"
 #include "core/totals.h"
 #include "core/website.h"
@@ -58,6 +61,37 @@ std::optional<core::TimePoint> read_time(const httplib::Request& request, const 
     return core::TimePoint{std::chrono::milliseconds{ms}};
 }
 
+json to_json(const core::Category& category) {
+    json rules = json::array();
+    for (const core::CategoryRule& rule : category.rules) {
+        rules.push_back(
+            {{"id", rule.id}, {"kind", core::to_text(rule.kind)}, {"value", rule.value}});
+    }
+    return {{"id", category.id}, {"name", category.name}, {"rules", std::move(rules)}};
+}
+
+/// Lets people write a site in any form, such as `https://www.example.com/page`.
+std::string to_website(const std::string& text) {
+    return core::website_of(text.find("://") == std::string::npos ? "https://" + text : text);
+}
+
+/// Reads a text of a JSON request, or returns nothing if it is missing or empty.
+std::optional<std::string> read_text(const httplib::Request& request, const char* name) {
+    const json body = json::parse(request.body, nullptr, false);
+    if (!body.is_object() || !body.value(name, json{}).is_string()) {
+        return std::nullopt;
+    }
+    std::string text = trim(body.at(name).get<std::string>());
+    return text.empty() ? std::nullopt : std::optional(std::move(text));
+}
+
+core::CategoryId read_id(const httplib::Request& request) {
+    const std::string& text = request.path_params.at("id");
+    core::CategoryId id = 0;
+    std::from_chars(text.data(), std::to_address(text.end()), id);
+    return id;
+}
+
 json to_json(const core::Block& block) {
     json window = nullptr;
     if (block.window) {
@@ -70,7 +104,8 @@ json to_json(const core::Block& block) {
     return {{"start", to_ms(block.range.start)},
             {"end", to_ms(block.range.end)},
             {"window", std::move(window)},
-            {"watching", block.watching}};
+            {"watching", block.watching},
+            {"category", block.category}};
 }
 
 void reply(httplib::Response& response, const json& body) {
@@ -194,6 +229,7 @@ class Server::Implementation {
         http_.Put("/api/title-filters", [this](const auto& request, auto& response) {
             change_title_filters(request, response);
         });
+        add_category_routes();
         http_.Put("/api/excluded-apps/:app", [this](const auto& request, auto& response) {
             const std::string& app = request.path_params.at("app");
             database_->exclude_app(app);
@@ -205,6 +241,27 @@ class Server::Implementation {
             database_->include_app(app);
             controls_->include_app(app);
             give_status(response);
+        });
+    }
+
+    void add_category_routes() {
+        http_.Get("/api/categories",
+                  [this](const auto&, auto& response) { give_categories(response); });
+        http_.Post("/api/categories", [this](const auto& request, auto& response) {
+            save_category(request, response, core::kOther);
+        });
+        http_.Put("/api/categories/:id", [this](const auto& request, auto& response) {
+            save_category(request, response, read_id(request));
+        });
+        http_.Delete("/api/categories/:id", [this](const auto& request, auto& response) {
+            database_->delete_category(read_id(request));
+            give_categories(response);
+        });
+        http_.Post("/api/categories/:id/rules",
+                   [this](const auto& request, auto& response) { add_rule(request, response); });
+        http_.Delete("/api/category-rules/:id", [this](const auto& request, auto& response) {
+            database_->delete_rule(read_id(request));
+            give_categories(response);
         });
     }
 
@@ -223,8 +280,10 @@ class Server::Implementation {
     }
 
     [[nodiscard]] std::vector<core::Block> read_blocks(const core::TimeRange& range) const {
-        return core::build_timeline(range, database_->windows(range), database_->afk(range),
-                                    database_->watching(range));
+        std::vector<core::Block> blocks = core::build_timeline(
+            range, database_->windows(range), database_->afk(range), database_->watching(range));
+        core::Categorizer(database_->categories()).categorize(blocks);
+        return blocks;
     }
 
     void give_timeline(const httplib::Request& request, httplib::Response& response) const {
@@ -244,14 +303,19 @@ class Server::Implementation {
         if (!range) {
             return;
         }
+        const std::vector<core::Block> blocks = read_blocks(*range);
+        json categories = json::array();
+        for (const core::CategoryTotal& total : core::total_per_category(blocks)) {
+            categories.push_back({{"id", total.category}, {"total", total.total.count()}});
+        }
         json places = json::array();
-        for (const core::PlaceTotal& total : core::total_per_place(read_blocks(*range))) {
+        for (const core::PlaceTotal& total : core::total_per_place(blocks)) {
             places.push_back({{"app", total.app},
                               {"name", core::app_name(total.app)},
                               {"website", total.website},
                               {"total", total.total.count()}});
         }
-        reply(response, {{"places", std::move(places)}});
+        reply(response, {{"places", std::move(places)}, {"categories", std::move(categories)}});
     }
 
     void import_activitywatch(httplib::Response& response) {
@@ -307,6 +371,57 @@ class Server::Implementation {
             refuse(response, httplib::StatusCode::BadRequest_400,
                    R"(Send {"titleFilters": ["word"]}.)");
         }
+    }
+
+    void give_categories(httplib::Response& response) const {
+        json categories = json::array();
+        for (const core::Category& category : database_->categories()) {
+            categories.push_back(to_json(category));
+        }
+        reply(response, {{"categories", std::move(categories)}});
+    }
+
+    /// Renames a category, or makes a new one if the id is `kOther`.
+    void save_category(const httplib::Request& request, httplib::Response& response,
+                       core::CategoryId id) {
+        const auto name = read_text(request, "name");
+        if (!name) {
+            refuse(response, httplib::StatusCode::BadRequest_400, "Write a name.");
+            return;
+        }
+        const std::string folded = core::fold_case(*name);
+        const std::vector<core::Category> categories = database_->categories();
+        const bool is_taken =
+            folded == "other" ||
+            std::ranges::any_of(categories, [&](const core::Category& category) {
+                return category.id != id && core::fold_case(category.name) == folded;
+            });
+        if (is_taken) {
+            refuse(response, httplib::StatusCode::Conflict_409,
+                   "There is already a category with that name.");
+            return;
+        }
+        if (id == core::kOther) {
+            database_->add_category(*name);
+        } else {
+            database_->rename_category(id, *name);
+        }
+        give_categories(response);
+    }
+
+    void add_rule(const httplib::Request& request, httplib::Response& response) {
+        const auto kind = core::to_rule_kind(read_text(request, "kind").value_or(""));
+        std::string value = read_text(request, "value").value_or("");
+        if (kind == core::RuleKind::Website) {
+            value = to_website(value);
+        }
+        if (!kind || value.empty()) {
+            refuse(response, httplib::StatusCode::BadRequest_400,
+                   "Send a kind (app, website or title) and a value.");
+            return;
+        }
+        database_->add_rule(read_id(request), *kind, value);
+        give_categories(response);
     }
 
     void give_status(httplib::Response& response) const {

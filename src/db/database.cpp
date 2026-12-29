@@ -38,6 +38,34 @@ constexpr std::array kUpgrades{
         ALTER TABLE window_entries ADD COLUMN address TEXT NOT NULL DEFAULT '';
         CREATE TABLE title_filters (word TEXT PRIMARY KEY) STRICT;
     )sql",
+    R"sql(
+        CREATE TABLE categories (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL UNIQUE COLLATE NOCASE
+        ) STRICT;
+        CREATE TABLE category_rules (
+            id INTEGER PRIMARY KEY,
+            category_id INTEGER NOT NULL REFERENCES categories (id) ON DELETE CASCADE,
+            kind TEXT NOT NULL CHECK (kind IN ('app', 'website', 'title')),
+            value TEXT NOT NULL COLLATE NOCASE,
+            UNIQUE (kind, value)
+        ) STRICT;
+        INSERT INTO categories (id, name) VALUES
+            (1, 'Work'), (2, 'Learning'), (3, 'Communication'), (4, 'Entertainment'),
+            (5, 'Utilities');
+        INSERT INTO category_rules (category_id, kind, value) VALUES
+            (1, 'app', 'VS Code'), (1, 'app', 'Terminal'), (1, 'website', 'github.com'),
+            (1, 'website', 'claude.ai'), (1, 'website', 'figma.com'),
+            (2, 'title', 'course'), (2, 'title', 'tutorial'),
+            (2, 'website', 'learn.microsoft.com'), (2, 'website', 'developer.mozilla.org'),
+            (2, 'website', 'stackoverflow.com'),
+            (3, 'app', 'WhatsApp'), (3, 'app', 'Discord'), (3, 'app', 'Slack'),
+            (3, 'app', 'Zoom'), (3, 'website', 'mail.google.com'),
+            (4, 'website', 'youtube.com'), (4, 'website', 'netflix.com'),
+            (4, 'website', 'twitch.tv'), (4, 'app', 'Spotify'), (4, 'app', 'Steam'),
+            (5, 'app', 'File Explorer'), (5, 'app', 'Settings'), (5, 'app', 'Notepad'),
+            (5, 'app', 'Calculator'), (5, 'app', 'Task Manager');
+    )sql",
 };
 
 std::int64_t to_ms(core::TimePoint time) { return time.time_since_epoch().count(); }
@@ -63,7 +91,8 @@ Database::Database(const std::filesystem::path& file) {
     if (result != SQLITE_OK) {
         throw_last_error(connection);
     }
-    execute(connection, "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;");
+    execute(connection,
+            "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA foreign_keys = ON;");
     upgrade();
 }
 
@@ -234,6 +263,53 @@ void Database::set_title_filters(std::span<const std::string> words) {
             .step();
     }
     transaction.commit();
+}
+
+std::vector<core::Category> Database::categories() const {
+    Statement rows(connection_.get(),
+                   "SELECT c.id, c.name, r.id, r.kind, r.value FROM categories c "
+                   "LEFT JOIN category_rules r ON r.category_id = c.id ORDER BY c.id, r.id");
+    std::vector<core::Category> found;
+    while (rows.step()) {
+        if (found.empty() || found.back().id != rows.integer(0)) {
+            found.push_back({.id = rows.integer(0), .name = rows.text(1), .rules = {}});
+        }
+        if (rows.integer(2) != 0) {
+            found.back().rules.push_back(
+                {.id = rows.integer(2),
+                 .kind = core::to_rule_kind(rows.text(3)).value_or(core::RuleKind::App),
+                 .value = rows.text(4)});
+        }
+    }
+    return found;
+}
+
+void Database::add_category(std::string_view name) {
+    Statement(connection_.get(), "INSERT INTO categories (name) VALUES (?)").bind(name).step();
+}
+
+void Database::rename_category(core::CategoryId id, std::string_view name) {
+    Statement(connection_.get(), "UPDATE categories SET name = ? WHERE id = ?")
+        .bind(name)
+        .bind(id)
+        .step();
+}
+
+void Database::delete_category(core::CategoryId id) {
+    Statement(connection_.get(), "DELETE FROM categories WHERE id = ?").bind(id).step();
+}
+
+void Database::add_rule(core::CategoryId category, core::RuleKind kind, std::string_view value) {
+    Statement(connection_.get(),
+              "INSERT OR REPLACE INTO category_rules (category_id, kind, value) VALUES (?, ?, ?)")
+        .bind(category)
+        .bind(core::to_text(kind))
+        .bind(value)
+        .step();
+}
+
+void Database::delete_rule(core::CategoryId id) {
+    Statement(connection_.get(), "DELETE FROM category_rules WHERE id = ?").bind(id).step();
 }
 
 }

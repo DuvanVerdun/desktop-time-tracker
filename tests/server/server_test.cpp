@@ -42,13 +42,13 @@ TEST_F(ServerTest, GivesTheTimeline) {
 
     EXPECT_EQ(status_of(result), 200);
     EXPECT_EQ(body_of(result), json::parse(R"({"blocks": [
-        {"start": 50, "end": 55, "watching": false,
+        {"start": 50, "end": 55, "watching": false, "category": 0,
          "window": {"app": "editor.exe", "name": "Editor", "title": "ñ",
                     "address": "", "website": ""}},
-        {"start": 55, "end": 60, "watching": true,
+        {"start": 55, "end": 60, "watching": true, "category": 0,
          "window": {"app": "editor.exe", "name": "Editor", "title": "ñ",
                     "address": "", "website": ""}},
-        {"start": 60, "end": 70, "window": null, "watching": false}
+        {"start": 60, "end": 70, "window": null, "watching": false, "category": 0}
     ]})"));
 }
 
@@ -60,7 +60,7 @@ TEST_F(ServerTest, GivesTheTotalsWithoutTimeAway) {
     EXPECT_EQ(body_of(client.Get("/api/totals?from=0&to=200")), json::parse(R"({"places": [
         {"app": "b.exe", "name": "B", "website": "", "total": 100},
         {"app": "code.exe", "name": "VS Code", "website": "", "total": 60}
-    ]})"));
+    ], "categories": [{"id": 0, "total": 100}, {"id": 1, "total": 60}]})"));
     EXPECT_EQ(status_of(client.Get("/api/totals?from=2&to=1")), 400);
 }
 
@@ -153,6 +153,36 @@ TEST_F(ServerTest, RefusesOtherWebsites) {
         status_of(client.Get("/api/status", httplib::Headers{{"Origin", "https://example.com"}})),
         403);
     EXPECT_EQ(status_of(client.Get("/api/status", httplib::Headers{{"Host", "example.com"}})), 403);
+}
+
+TEST_F(ServerTest, ChangesCategories) {
+    const auto send = [&](const char* path, const char* body) {
+        return client.Post(path, body, "application/json");
+    };
+    const json added = body_of(send("/api/categories", R"({"name": " Sport "})")).at("categories");
+    ASSERT_EQ(added.size(), 6);
+    EXPECT_EQ(added.back().at("name"), "Sport");
+    const std::string path = "/api/categories/" + added.back().at("id").dump();
+    const std::string rules = path + "/rules";
+
+    EXPECT_EQ(status_of(send("/api/categories", R"({"name": "SPORT"})")), 409);
+    EXPECT_EQ(status_of(send("/api/categories", R"({"name": "other"})")), 409);
+    EXPECT_EQ(status_of(send("/api/categories", R"({"name": " "})")), 400);
+    EXPECT_EQ(status_of(client.Put(path, R"({"name": "sport"})", "application/json")), 200);
+
+    send(rules.c_str(), R"({"kind": "website", "value": "https://www.Goal.com/a?b"})");
+    const json changed = database.categories().back().rules.at(0).value;
+    EXPECT_EQ(changed, "goal.com");
+    for (const char* body :
+         {"{}", R"({"kind": "x", "value": "a"})", R"({"kind": "title", "value": " "})"}) {
+        EXPECT_EQ(status_of(send(rules.c_str(), body)), 400) << body;
+    }
+
+    const std::string rule = std::to_string(database.categories().back().rules.at(0).id);
+    client.Delete("/api/category-rules/" + rule);
+    EXPECT_TRUE(database.categories().back().rules.empty());
+    client.Delete(path);
+    EXPECT_EQ(database.categories().size(), 5);
 }
 
 TEST_F(ServerTest, ReportsAPortThatIsTaken) {

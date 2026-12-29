@@ -38,5 +38,16 @@ TEST(TotalsTest, SplitsABrowserByWebsite) {
                   {.app = "chrome.exe", .website = "news.com", .total = milliseconds{6}}}));
 }
 
+TEST(TotalsTest, AddsUpEachCategory) {
+    std::vector<Block> blocks{block(0, 10, "a.exe"), block(10, 30, "b.exe"),
+                              block(30, 35, "c.exe")};
+    blocks.at(0).category = 7;
+    blocks.at(2).category = 7;
+
+    EXPECT_EQ(total_per_category(blocks),
+              (std::vector<CategoryTotal>{{.category = kOther, .total = milliseconds{20}},
+                                          {.category = 7, .total = milliseconds{15}}}));
+}
+
 }
 }

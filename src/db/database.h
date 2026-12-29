@@ -8,6 +8,7 @@
 #include <string_view>
 #include <vector>
 
+#include "core/categories.h"
 #include "core/entries.h"
 #include "db/statement.h"
 
@@ -63,6 +64,24 @@ class Database : public core::EntryStore {
 
     /// Replaces the words that keep a window from being saved.
     void set_title_filters(std::span<const std::string> words);
+
+    /// Returns the categories and their rules, in the order they were made.
+    [[nodiscard]] std::vector<core::Category> categories() const;
+
+    /// Makes a category without rules.
+    void add_category(std::string_view name);
+
+    /// Changes the name of a category.
+    void rename_category(core::CategoryId id, std::string_view name);
+
+    /// Deletes a category and its rules.
+    void delete_category(core::CategoryId id);
+
+    /// Adds a rule. If another category has the same rule, it moves to this one.
+    void add_rule(core::CategoryId category, core::RuleKind kind, std::string_view value);
+
+    /// Deletes a rule.
+    void delete_rule(core::CategoryId id);
 
   private:
     struct Closer {

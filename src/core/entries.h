@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <string>
 
 #include "core/time_range.h"
@@ -18,16 +19,41 @@ struct Window {
     bool operator==(const Window&) const = default;
 };
 
+/// Identifies a saved entry.
+using EntryId = std::int64_t;
+
+/// Identifies a category, or one of its rules.
+using CategoryId = std::int64_t;
+
 /// A stretch of time spent in one window.
 struct WindowEntry {
     TimeRange range;
     Window window;
 
+    /// Zero until the entry is saved.
+    EntryId id = 0;
+
+    /// The category the user chose for this entry, if any.
+    std::optional<CategoryId> chosen_category;
+
     bool operator==(const WindowEntry&) const = default;
 };
 
-/// Identifies a saved entry.
-using EntryId = std::int64_t;
+/// What the user did during a time away, in their words.
+struct AwayLabel {
+    TimeRange range;
+    std::string text;
+
+    bool operator==(const AwayLabel&) const = default;
+};
+
+/// The category to use for an entry. Nothing means the one that the rules give it.
+struct CategoryChoice {
+    EntryId entry = 0;
+    std::optional<CategoryId> category;
+
+    bool operator==(const CategoryChoice&) const = default;
+};
 
 /// A place where entries are saved.
 class EntryStore {

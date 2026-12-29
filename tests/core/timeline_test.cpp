@@ -51,6 +51,28 @@ TEST(TimelineTest, MarksThePartsSpentWatching) {
                       {.range = range(70, 90), .window = browser()}}));
 }
 
+TEST(TimelineTest, KeepsTheEntryAndItsChosenCategory) {
+    const std::vector<WindowEntry> windows{
+        {.range = range(0, 40), .window = editor(), .id = 7, .chosen_category = 3}};
+    const std::vector<TimeRange> watching{range(30, 40)};
+
+    for (const Block& block : build_timeline(range(0, 90), windows, {}, watching)) {
+        EXPECT_EQ(block.entry, 7);
+        EXPECT_EQ(block.chosen_category, 3);
+    }
+}
+
+TEST(TimelineTest, AddsLabelsOnlyToTimeAway) {
+    std::vector<Block> blocks{{.range = range(0, 10), .window = editor()},
+                              {.range = range(10, 20), .window = std::nullopt},
+                              {.range = range(30, 40), .window = std::nullopt}};
+    add_labels(blocks, std::vector<AwayLabel>{{.range = range(5, 15), .text = "Lunch"}});
+
+    EXPECT_EQ(blocks.at(0).label, "");
+    EXPECT_EQ(blocks.at(1).label, "Lunch");
+    EXPECT_EQ(blocks.at(2).label, "");
+}
+
 TEST(TimelineTest, ShowsAfkWithoutAnyWindow) {
     const std::vector<TimeRange> afk{range(0, 20), range(20, 30)};
 

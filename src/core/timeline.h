@@ -1,8 +1,8 @@
 #pragma once
 
-#include <cstdint>
 #include <optional>
 #include <span>
+#include <string>
 #include <vector>
 
 #include "core/entries.h"
@@ -18,7 +18,16 @@ struct Block {
     bool watching = false;
 
     /// The category, or 0 for "Other". It is filled in later, by a Categorizer.
-    std::int64_t category = 0;
+    CategoryId category = 0;
+
+    /// The saved entry this block is a part of. Zero while the user was AFK.
+    EntryId entry = 0;
+
+    /// The category the user chose for the entry, if any.
+    std::optional<CategoryId> chosen_category;
+
+    /// What the user did while AFK, in their words. It is filled in later, by `add_labels`.
+    std::string label;
 
     bool operator==(const Block&) const = default;
 };
@@ -31,5 +40,8 @@ struct Block {
 std::vector<Block> build_timeline(const TimeRange& range, std::span<const WindowEntry> windows,
                                   std::span<const TimeRange> afk,
                                   std::span<const TimeRange> watching);
+
+/// Adds the labels to the AFK blocks they overlap.
+void add_labels(std::span<Block> blocks, std::span<const AwayLabel> labels);
 
 }

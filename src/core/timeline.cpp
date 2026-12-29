@@ -23,6 +23,13 @@ std::vector<TimeRange> cut_and_join(const TimeRange& range, std::span<const Time
 
 void add_split(std::vector<Block>& blocks, const Block& block,
                std::span<const TimeRange> watching) {
+    const auto add = [&](TimePoint start, TimePoint end, bool is_watching) {
+        if (start < end) {
+            Block& part = blocks.emplace_back(block);
+            part.range = {.start = start, .end = end};
+            part.watching = is_watching;
+        }
+    };
     TimePoint from = block.range.start;
     const auto first = std::ranges::partition_point(
         watching, [&](const TimeRange& stretch) { return stretch.end <= block.range.start; });
@@ -31,17 +38,11 @@ void add_split(std::vector<Block>& blocks, const Block& block,
         if (!part) {
             break;
         }
-        if (from < part->start) {
-            blocks.push_back(
-                {.range = {.start = from, .end = part->start}, .window = block.window});
-        }
-        blocks.push_back({.range = *part, .window = block.window, .watching = true});
+        add(from, part->start, false);
+        add(part->start, part->end, true);
         from = part->end;
     }
-    if (from < block.range.end) {
-        blocks.push_back(
-            {.range = {.start = from, .end = block.range.end}, .window = block.window});
-    }
+    add(from, block.range.end, false);
 }
 
 }
@@ -67,10 +68,12 @@ std::vector<Block> build_timeline(const TimeRange& range, std::span<const Window
             const TimePoint next_away =
                 first_away == away.end() ? rest->end : std::min(first_away->start, rest->end);
             if (rest->start < next_away) {
-                add_split(
-                    blocks,
-                    {.range = {.start = rest->start, .end = next_away}, .window = entry.window},
-                    watched);
+                add_split(blocks,
+                          {.range = {.start = rest->start, .end = next_away},
+                           .window = entry.window,
+                           .entry = entry.id,
+                           .chosen_category = entry.chosen_category},
+                          watched);
             }
             if (first_away == away.end()) {
                 break;
@@ -80,6 +83,17 @@ std::vector<Block> build_timeline(const TimeRange& range, std::span<const Window
     }
     std::ranges::sort(blocks, {}, [](const Block& block) { return block.range.start; });
     return blocks;
+}
+
+void add_labels(std::span<Block> blocks, std::span<const AwayLabel> labels) {
+    for (Block& block : blocks) {
+        const auto found = std::ranges::find_if(labels, [&](const AwayLabel& label) {
+            return overlap(block.range, label.range).has_value();
+        });
+        if (!block.window && found != labels.end()) {
+            block.label = found->text;
+        }
+    }
 }
 
 }

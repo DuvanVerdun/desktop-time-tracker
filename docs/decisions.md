@@ -4,6 +4,8 @@ Newest first. To change a decision, add a new entry and mark the old one "Replac
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-29 | One backup per day, the last 7, in the data folder | Undoes a bad change or a damaged file with nothing to set up. Trade-off: it doesn't help if the disk fails |
+| 2026-12-29 | Deleting time also deletes it from the backups | Otherwise "delete" would not be true for a week |
 | 2026-12-29 | Deleting time is permanent, other edits can be undone | Someone who deletes private data expects it to be gone |
 | 2026-12-29 | Categories are found when data is read, not saved with it | Changing a rule also changes past days, and the raw record stays as it was |
 | 2026-12-29 | No subcategories for now | Five simple groups answer the question, and are easier to manage |

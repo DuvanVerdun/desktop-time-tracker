@@ -51,6 +51,7 @@ h2 {
 }
 
 button,
+.button,
 input,
 select {
   font: inherit;
@@ -65,6 +66,11 @@ button {
   cursor: pointer;
 }
 
+.button {
+  text-decoration: none;
+}
+
+.button:hover,
 button:hover:not(:disabled) {
   border-color: var(--muted);
 }
@@ -307,7 +313,7 @@ button:disabled {
   margin-right: 8px;
 }
 
-.details header .swatch {
+.details header > .swatch {
   margin: 0;
 }
 

@@ -43,6 +43,8 @@ function answer(path: string, options?: RequestInit): unknown {
         { window: null, label: "Lunch", total: HOUR, start: today, end: today + HOUR },
       ],
     };
+  if (path.startsWith("/api/backups"))
+    return { names: ["2026-01-31", "before-restore"], problem: "" };
   if (path.startsWith("/api/categor")) return { categories };
   if (path === "/api/title-filters")
     status = { ...status, ...(JSON.parse(options?.body as string) as Partial<Status>) };
@@ -352,6 +354,21 @@ test("searches and opens a result in the timeline", async () => {
   fireEvent.click(screen.getByRole("button", { name: /notes/ }));
   const details = await screen.findByRole("region", { name: "Details" });
   expect(details.textContent).toContain("Editor");
+});
+
+test("restores a backup only after asking", async () => {
+  const confirm = vi.fn(() => false);
+  vi.stubGlobal("confirm", confirm);
+  open("Settings");
+  const list = await screen.findByRole("combobox", { name: "Backup" });
+  expect(list.textContent).toBe("Saturday 31 JanuaryBefore the last restore");
+  fireEvent.click(screen.getByRole("button", { name: "Restore" }));
+  expect(confirm).toHaveBeenCalledOnce();
+  expect(calls).not.toContain("POST /api/backups/2026-01-31/restore");
+
+  confirm.mockReturnValue(true);
+  fireEvent.click(screen.getByRole("button", { name: "Restore" }));
+  expect(calls).toContain("POST /api/backups/2026-01-31/restore");
 });
 
 test("pauses tracking", async () => {

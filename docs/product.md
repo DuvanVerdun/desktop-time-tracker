@@ -21,7 +21,7 @@ Developers, freelancers and knowledge workers who want an honest, automatic reco
 
 ## Plan
 
-Steps 1 to 6 are done. Anything in a later step is out of scope until we reach it.
+Steps 1 to 7 are done. Anything in a later step is out of scope until we reach it.
 
 1. **Setup:** docs, repository, build, then automatic checks.
 2. **First version, "where did my time go":**

@@ -14,7 +14,7 @@ Windows -> tracker -> core -> db (SQLite file)
 |---|---|---|
 | `src/core` | Rules: joining samples, AFK, watching, pause, exclusions, filters, websites, categories, totals, search | Nothing else |
 | `src/activitywatch` | Reads the history of the ActivityWatch on this PC | `core` |
-| `src/db` | Saves and reads entries | `core` |
+| `src/db` | Saves and reads entries, and makes backups | `core` |
 | `src/server` | Gives the page its data (JSON over HTTP) | `core`, `db`, `activitywatch` |
 | `src/tracker` | The program: reads Windows, shows the tray icon, starts the rest | All of `src` |
 | `ui` | The page | The server's API only |
@@ -65,7 +65,7 @@ The same rule can't be in two categories: adding it to one takes it from the oth
 
 - **Category:** the choice is saved for each entry in the block, apart from the entry. The server answers with the previous choices, and sending those back undoes the change.
 - **Label:** a text for a time away. It is saved with its own start and end, and shown on every time away it overlaps.
-- **Delete:** removes everything recorded in a time range, in all apps. Entries partly inside are cut. The current entry is ended first, and the file is overwritten so the data can't be recovered from it.
+- **Delete:** removes everything recorded in a time range, in all apps. Entries partly inside are cut. The current entry is ended first, and the file is overwritten so the data can't be recovered from it. The same is done in every backup.
 
 ## Search
 
@@ -82,6 +82,16 @@ Time away doesn't count, and watching does. Days start at midnight and weeks on 
 ## Import from ActivityWatch
 
 A button in Settings asks the ActivityWatch on this PC, through its local server, for apps, titles and time away. It takes the last 30 days, up to our first entry, so importing again adds nothing. Excluded apps and filtered titles are left out. The import is saved completely or not at all.
+
+## Export
+
+Settings saves every block, the same ones the timeline shows, as a file. CSV has local times and the column separator that Excel expects in the language of Windows. Text that Excel would run as a formula gets a `'` in front. JSON has UTC times.
+
+## Backups
+
+The program checks every minute if today's copy exists, and makes it if not. Copies are complete databases in the `backups` folder, next to the data. The last 7 days are kept. If a copy fails, Settings says why.
+
+Restoring replaces everything, settings included. What was there is saved first as one extra copy, so a restore can be undone. A copy from an older version is upgraded first.
 
 ## Start with Windows
 
@@ -115,6 +125,9 @@ The tray menu adds or removes the program in the current user's `Run` list in th
 | `PUT /api/away-label?from=&to=` | Label a time away |
 | `DELETE /api/entries?from=&to=` | Delete everything in a time range |
 | `GET /api/search?words=` | Search |
+| `GET /api/export/csv` or `/json` | Everything as a file |
+| `GET /api/backups` | The names of the backups, and why the last one failed |
+| `POST /api/backups/<name>/restore` | Restore a backup |
 | `PUT /api/page` | The page in front, sent by the add-on |
 
 Everything else is a file of the page. The address is `http://localhost:5717`.

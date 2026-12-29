@@ -1,6 +1,8 @@
 import { AddOn } from "./AddOn";
 import { excludeApp, includeApp, setCountVideos, setTitleFilters, type Status } from "./api";
+import { Backups } from "./Backups";
 import { CountVideos } from "./CountVideos";
+import { Export } from "./Export";
 import { ImportActivityWatch } from "./ImportActivityWatch";
 import { ThemePicker } from "./ThemePicker";
 import { WordList } from "./WordList";
@@ -48,6 +50,8 @@ export function Settings({ status, onChange }: Props) {
           onChange(includeApp(app));
         }}
       />
+      <Export />
+      <Backups onChange={onChange} />
       <ImportActivityWatch />
     </>
   );

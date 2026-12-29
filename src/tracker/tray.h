@@ -20,6 +20,12 @@ class Tray {
 
         /// Shows the timeline to the user.
         std::function<void()> open_timeline;
+
+        /// Tells whether the program opens with Windows.
+        std::function<bool()> starts_with_windows;
+
+        /// Makes the program open with Windows, or stops it.
+        std::function<void(bool enabled)> set_start_with_windows;
     };
 
     /// The controls must outlive the tray.

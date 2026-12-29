@@ -22,6 +22,7 @@ constexpr UINT kTickMs = 1000;
 constexpr int kTogglePause = 1;
 constexpr int kExit = 2;
 constexpr int kOpenTimeline = 3;
+constexpr int kStartWithWindows = 4;
 
 struct MenuDestroyer {
     void operator()(HMENU menu) const { DestroyMenu(menu); }
@@ -141,6 +142,9 @@ void Tray::show_menu() {
     AppendMenuW(menu.get(), MF_STRING, kTogglePause,
                 controls_->paused() ? L"Resume tracking" : L"Pause tracking");
     AppendMenuW(menu.get(), MF_SEPARATOR, 0, nullptr);
+    const bool starts_with_windows = actions_.starts_with_windows();
+    AppendMenuW(menu.get(), starts_with_windows ? MF_CHECKED : MF_UNCHECKED, kStartWithWindows,
+                L"Start with Windows");
     AppendMenuW(menu.get(), MF_STRING, kExit, L"Exit");
 
     POINT cursor{};
@@ -153,6 +157,8 @@ void Tray::show_menu() {
     } else if (command == kTogglePause) {
         controls_->set_paused(!controls_->paused());
         show_icon(NIM_MODIFY);
+    } else if (command == kStartWithWindows) {
+        actions_.set_start_with_windows(!starts_with_windows);
     } else if (command == kExit) {
         PostQuitMessage(0);
     }

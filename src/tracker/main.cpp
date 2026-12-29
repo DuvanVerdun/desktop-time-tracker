@@ -13,6 +13,7 @@
 #include "core/recorder.h"
 #include "db/database.h"
 #include "server/server.h"
+#include "tracker/autostart.h"
 #include "tracker/sampler.h"
 #include "tracker/text.h"
 #include "tracker/tray.h"
@@ -48,16 +49,29 @@ std::filesystem::path data_folder() {
     return arguments.size() > 1 ? std::filesystem::path(arguments.back()) : default_data_folder();
 }
 
-std::filesystem::path program_folder() {
+std::filesystem::path program_path() {
     std::wstring path(kLongestPath, L'\0');
     const DWORD size = GetModuleFileNameW(nullptr, path.data(), kLongestPath);
     path.resize(size);
-    return std::filesystem::path(path).parent_path();
+    return path;
 }
 
 void open_timeline(int port) {
     const std::wstring address = L"http://localhost:" + std::to_wstring(port);
     ShellExecuteW(nullptr, L"open", address.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+}
+
+void show_error(const std::wstring& problem, const std::exception& error) {
+    const std::wstring message = problem + L"\n\n" + tracker::to_utf16(error.what());
+    MessageBoxW(nullptr, message.c_str(), L"Time Tracker", MB_OK | MB_ICONERROR);
+}
+
+void set_start_with_windows(const tracker::Autostart& autostart, bool enabled) {
+    try {
+        autostart.set_enabled(enabled);
+    } catch (const std::exception& error) {
+        show_error(L"\"Start with Windows\" was not changed.", error);
+    }
 }
 
 void track(HINSTANCE program) {
@@ -66,11 +80,15 @@ void track(HINSTANCE program) {
     db::Database database(folder / "tracker.db");
     core::Controls controls(database.excluded_apps());
     core::Recorder recorder(database, controls);
-    const server::Server server(database, controls, program_folder() / "web");
+    const server::Server server(database, controls, program_path().parent_path() / "web");
+    const tracker::Autostart autostart(program_path());
     tracker::Tray tray(
         program, controls,
         {.tick = [&recorder](bool locked) { recorder.record(tracker::take_sample(locked)); },
-         .open_timeline = [port = server.port()] { open_timeline(port); }});
+         .open_timeline = [port = server.port()] { open_timeline(port); },
+         .starts_with_windows = [&autostart] { return autostart.enabled(); },
+         .set_start_with_windows =
+             [&autostart](bool enabled) { set_start_with_windows(autostart, enabled); }});
     tray.run();
     recorder.finish();
 }
@@ -87,8 +105,7 @@ int WINAPI wWinMain(_In_ HINSTANCE program, _In_opt_ HINSTANCE, _In_ PWSTR, _In_
         track(program);
         return 0;
     } catch (const std::exception& error) {
-        const std::wstring message = L"Tracking stopped.\n\n" + tracker::to_utf16(error.what());
-        MessageBoxW(nullptr, message.c_str(), L"Time Tracker", MB_OK | MB_ICONERROR);
+        show_error(L"Tracking stopped.", error);
         return 1;
     }
 }

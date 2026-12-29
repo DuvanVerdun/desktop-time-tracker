@@ -33,6 +33,10 @@ AFK starts after 3 minutes without input, counted from the last input, or as soo
 
 Both take effect with the next sample. The user can pause from the tray or the page, and pausing ends when the program restarts. Excluded apps are changed on the page, saved in the database, and matched by program name, ignoring case. Excluding an app keeps what was already saved.
 
+## Start with Windows
+
+The tray menu adds or removes the program in the current user's `Run` list in the Windows registry. Windows saves the full path, so turn it on again after moving the program. Turning it off in Task Manager also works, and the menu shows it.
+
 ## Data
 
 - One SQLite file, `DesktopTimeTracker\tracker.db`, in the user's local app data folder. A folder given when starting the program replaces it, which is useful for testing.

@@ -8,7 +8,7 @@ A private time tracker for Windows that records your day on its own and shows it
 
 1. Build it as described in [Development](docs/development.md).
 2. Open `build\app\tracker.exe`. A clock icon appears next to the Windows clock.
-3. Click the icon to see your timeline. Right-click it to pause or exit.
+3. Click the icon to see your timeline. Right-click it to pause, exit, or turn on **Start with Windows**.
 
 ## Docs
 

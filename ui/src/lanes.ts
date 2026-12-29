@@ -4,6 +4,7 @@ import type { Range } from "./time";
 /** All the blocks of one app. The app is null for time away. */
 export interface Lane {
   app: string | null;
+  name: string;
   blocks: Block[];
   total: number;
 }
@@ -18,7 +19,12 @@ export function toLanes(blocks: Block[]): Lane[] {
   const lanes = new Map<string | null, Lane>();
   for (const block of blocks) {
     const app = block.window?.app ?? null;
-    const lane = lanes.get(app) ?? { app, blocks: [], total: 0 };
+    const lane = lanes.get(app) ?? {
+      app,
+      name: block.window?.name ?? "Away",
+      blocks: [],
+      total: 0,
+    };
     lane.blocks.push(block);
     lane.total += block.end - block.start;
     lanes.set(app, lane);

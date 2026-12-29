@@ -18,6 +18,39 @@ export function dayRange(moment: number, moveDays = 0): Range {
   return { start: midnight(moveDays), end: midnight(moveDays + 1) };
 }
 
+/** The lengths of time that totals can be shown for. */
+export const PERIODS = ["day", "week", "month"] as const;
+
+/** One length of time that totals can be shown for. */
+export type Period = (typeof PERIODS)[number];
+
+/** Returns the local day, week or month that contains a moment, moved by some of them. */
+export function periodRange(moment: number, period: Period, move = 0): Range {
+  const date = new Date(moment);
+  if (period === "month") {
+    const first = (months: number) =>
+      new Date(date.getFullYear(), date.getMonth() + months, 1).getTime();
+    return { start: first(move), end: first(move + 1) };
+  }
+  if (period === "day") return dayRange(moment, move);
+  const daysSinceMonday = (date.getDay() + 6) % 7;
+  const monday = move * 7 - daysSinceMonday;
+  return { start: dayRange(moment, monday).start, end: dayRange(moment, monday + 6).end };
+}
+
+/** Writes a period like `Monday 5 January`, `5 to 11 January` or `January 2026`. */
+export function describePeriod(range: Range, period: Period): string {
+  const write = (moment: number, options: Intl.DateTimeFormatOptions) =>
+    new Date(moment).toLocaleDateString("en-GB", options);
+  if (period === "month") return write(range.start, { month: "long", year: "numeric" });
+  if (period === "day")
+    return write(range.start, { weekday: "long", day: "numeric", month: "long" });
+  const last = range.end - 1;
+  const isSameMonth = new Date(range.start).getMonth() === new Date(last).getMonth();
+  const first = write(range.start, { day: "numeric", ...(!isSameMonth && { month: "long" }) });
+  return `${first} to ${write(last, { day: "numeric", month: "long" })}`;
+}
+
 /** Writes a local day like `2026-01-31`, the format of date inputs. */
 export function toDateInput(moment: number): string {
   const date = new Date(moment);

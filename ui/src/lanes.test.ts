@@ -5,7 +5,7 @@ import { titleTimes, toLanes, toMarks } from "./lanes";
 const block = (start: number, end: number, app: string | null, title = ""): Block => ({
   start,
   end,
-  window: app === null ? null : { app, title },
+  window: app === null ? null : { app, name: app, title },
   watching: false,
 });
 

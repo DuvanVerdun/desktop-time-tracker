@@ -1,45 +1,59 @@
 import { useState } from "react";
-import { excludeApp, includeApp, setCountVideos, setPaused } from "./api";
-import { Chart } from "./Chart";
-import { CountVideos } from "./CountVideos";
-import { DayPicker } from "./DayPicker";
-import { Details } from "./Details";
-import { ExcludedApps } from "./ExcludedApps";
-import type { Mark } from "./lanes";
-import type { Range } from "./time";
+import { getStatus, setPaused, type Status } from "./api";
+import { PeriodPicker } from "./PeriodPicker";
+import { Settings } from "./Settings";
+import { dayRange, describePeriod, periodRange, type Period } from "./time";
+import { TimelineTab } from "./TimelineTab";
+import { TotalsTab } from "./TotalsTab";
+import { describeProblem, useLive } from "./useLive";
+import { TABS, useTab } from "./useTab";
 import { useToday } from "./useToday";
-import { useTimeline } from "./useTimeline";
-import { fitTo } from "./view";
 
 /** The whole page. */
 export function App() {
   const today = useToday();
-  const [day, setDay] = useState(today);
-  const [chosenView, setChosenView] = useState<Range | null>(null);
-  const [selected, setSelected] = useState<Mark | null>(null);
-  const { blocks, status, error, change } = useTimeline(day);
-  const view = chosenView ?? fitTo(blocks ?? [], day);
+  const [tab, openTab] = useTab();
+  const [moment, setMoment] = useState<number | null>(null);
+  const [period, setPeriod] = useState<Period>("day");
+  const { data: status, error, reload } = useLive(getStatus);
+  const [problem, setProblem] = useState<string | null>(null);
 
-  const showDay = (next: Range) => {
-    setDay(next);
-    setChosenView(null);
-    setSelected(null);
+  const change = (action: Promise<Status>) => {
+    action.then(
+      () => {
+        setProblem(null);
+        reload();
+      },
+      (reason: unknown) => {
+        setProblem(describeProblem(reason));
+      },
+    );
   };
+  const shownPeriod = tab === "Timeline" ? "day" : period;
+  const range = periodRange(moment ?? today.start, shownPeriod);
+  const day = dayRange(moment ?? today.start);
+  const notice = problem ?? error;
 
   return (
     <main>
-      <header className="top">
-        <h1>
-          {new Date(day.start).toLocaleDateString("en-GB", {
-            weekday: "long",
-            day: "numeric",
-            month: "long",
-          })}
-        </h1>
-        <DayPicker day={day} today={today} onChange={showDay} />
+      <nav className="top">
+        <div className="tabs" role="tablist">
+          {TABS.map((name) => (
+            <button
+              key={name}
+              role="tab"
+              aria-selected={tab === name}
+              onClick={() => {
+                openTab(name);
+              }}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
         {status && (
           <button
-            className={status.paused ? "pause paused" : "pause"}
+            className={status.paused ? "paused" : ""}
             onClick={() => {
               change(setPaused(!status.paused));
             }}
@@ -47,55 +61,30 @@ export function App() {
             {status.paused ? "▶ Resume tracking" : "⏸ Pause tracking"}
           </button>
         )}
+      </nav>
+      <header className="top">
+        <h1>{tab === "Settings" ? tab : describePeriod(range, shownPeriod)}</h1>
+        {tab !== "Settings" && (
+          <PeriodPicker
+            range={range}
+            period={shownPeriod}
+            today={today}
+            onMove={setMoment}
+            onPeriod={tab === "Timeline" ? null : setPeriod}
+          />
+        )}
       </header>
-      {error && (
+      {notice && (
         <p className="notice" role="alert">
-          {error}
+          {notice}
         </p>
       )}
       {status?.paused && <p className="notice">Tracking is paused. Nothing is being recorded.</p>}
-      {blocks?.length === 0 && <p className="empty">Nothing was recorded on this day.</p>}
-      {blocks && blocks.length > 0 && (
-        <Chart
-          blocks={blocks}
-          day={day}
-          view={view}
-          selected={selected}
-          onView={setChosenView}
-          onSelect={setSelected}
-        />
+      {!error && tab === "Daily Totals" && <TotalsTab range={range} />}
+      {!error && tab === "Timeline" && (
+        <TimelineTab key={day.start} day={day} status={status} onChange={change} />
       )}
-      {selected && (
-        <Details
-          mark={selected}
-          excluded={status?.excludedApps ?? []}
-          onExclude={(app) => {
-            change(excludeApp(app));
-          }}
-          onClose={() => {
-            setSelected(null);
-          }}
-        />
-      )}
-      {status && (
-        <CountVideos
-          counts={status.countVideos}
-          onChange={(counts) => {
-            change(setCountVideos(counts));
-          }}
-        />
-      )}
-      {status && (
-        <ExcludedApps
-          apps={status.excludedApps}
-          onExclude={(app) => {
-            change(excludeApp(app));
-          }}
-          onInclude={(app) => {
-            change(includeApp(app));
-          }}
-        />
-      )}
+      {tab === "Settings" && status && <Settings status={status} onChange={change} />}
     </main>
   );
 }

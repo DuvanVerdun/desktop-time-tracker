@@ -1,6 +1,8 @@
 /** The app and title of a window. */
 export interface Window {
   app: string;
+  /** The name people know the app by. */
+  name: string;
   title: string;
 }
 
@@ -13,6 +15,13 @@ export interface Block {
   watching: boolean;
 }
 
+/** The active time spent in one app, in milliseconds. */
+export interface AppTotal {
+  app: string;
+  name: string;
+  total: number;
+}
+
 /** What the tracker is allowed to record. */
 export interface Status {
   paused: boolean;
@@ -22,7 +31,13 @@ export interface Status {
 
 async function request<Body>(path: string, options?: RequestInit): Promise<Body> {
   const response = await fetch(`/api/${path}`, options);
-  if (!response.ok) throw new Error(`The tracker answered with error ${String(response.status)}.`);
+  if (response.status === 404) {
+    throw new Error("An older version of the app is running. Exit it and open it again.");
+  }
+  if (!response.ok) {
+    const { error } = (await response.json()) as { error: string };
+    throw new Error(error);
+  }
   return (await response.json()) as Body;
 }
 
@@ -32,6 +47,22 @@ export async function getTimeline(from: number, to: number): Promise<Block[]> {
     `timeline?from=${String(from)}&to=${String(to)}`,
   );
   return blocks;
+}
+
+/** Reads the time per app between two moments, longest first. */
+export async function getTotals(from: number, to: number): Promise<AppTotal[]> {
+  const { apps } = await request<{ apps: AppTotal[] }>(
+    `totals?from=${String(from)}&to=${String(to)}`,
+  );
+  return apps;
+}
+
+/** Copies the last month from ActivityWatch and returns how many entries were added. */
+export async function importActivityWatch(): Promise<number> {
+  const { imported } = await request<{ imported: number }>("import-activitywatch", {
+    method: "POST",
+  });
+  return imported;
 }
 
 /** Reads whether tracking is paused and which apps are excluded. */

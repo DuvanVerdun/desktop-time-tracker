@@ -6,7 +6,7 @@ interface Props {
 /** The switch that decides if a video counts as "Watching" or as time away. */
 export function CountVideos({ counts, onChange }: Props) {
   return (
-    <section className="setting">
+    <section className="card">
       <label>
         <input
           type="checkbox"

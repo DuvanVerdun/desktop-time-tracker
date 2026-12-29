@@ -53,6 +53,16 @@ TEST(CategoriesTest, MatchesTheClosestWebsite) {
     EXPECT_EQ(site("https://notexample.com"), kOther);
 }
 
+TEST(CategoriesTest, PrefersWhatTheUserChose) {
+    std::vector<Block> blocks(2, Block{.window = Window{.app = "chrome.exe"}});
+    blocks.at(0).chosen_category = kWork;
+    blocks.at(1).chosen_category = kOther;
+    Categorizer(categories()).categorize(blocks);
+
+    EXPECT_EQ(blocks.at(0).category, kWork);
+    EXPECT_EQ(blocks.at(1).category, kOther);
+}
+
 TEST(CategoriesTest, LeavesTimeAwayWithoutACategory) {
     std::vector<Block> blocks(2);
     blocks.at(0).window = Window{.app = "chrome.exe"};

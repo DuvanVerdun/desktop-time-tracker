@@ -83,6 +83,20 @@ class Database : public core::EntryStore {
     /// Deletes a rule.
     void delete_rule(core::CategoryId id);
 
+    /// Changes the category of some entries.
+    /// @return What to send to undo the change.
+    std::vector<core::CategoryChoice> choose_categories(
+        std::span<const core::CategoryChoice> choices);
+
+    /// Returns the labels that overlap the range, oldest first.
+    [[nodiscard]] std::vector<core::AwayLabel> away_labels(const core::TimeRange& range) const;
+
+    /// Labels a time away, and removes the labels that overlap it. An empty text only removes.
+    void set_away_label(const core::AwayLabel& label);
+
+    /// Deletes everything recorded in the range, forever. Entries partly inside are cut.
+    void delete_range(const core::TimeRange& range);
+
   private:
     struct Closer {
         void operator()(sqlite3* connection) const;
@@ -93,6 +107,8 @@ class Database : public core::EntryStore {
     [[nodiscard]] std::vector<core::TimeRange> stretches(std::string_view sql,
                                                          const core::TimeRange& range) const;
     [[nodiscard]] std::vector<std::string> texts(std::string_view sql) const;
+    void split_window(core::TimePoint at);
+    void delete_inside(std::string_view table, const core::TimeRange& range);
     void upgrade();
 
     std::unique_ptr<sqlite3, Closer> connection_;

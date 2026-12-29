@@ -8,12 +8,14 @@
 #include <functional>
 #include <nlohmann/json.hpp>
 #include <optional>
+#include <ranges>
 #include <stdexcept>
 #include <string>
 #include <thread>
 
 #include "core/app_name.h"
 #include "core/categories.h"
+#include "core/search.h"
 #include "core/text.h"
 #include "core/timeline.h"
 #include "core/totals.h"
@@ -30,6 +32,8 @@ constexpr const char* kThisPc = "127.0.0.1";
 constexpr const char* kAddOn = "chrome-extension://pnbkchppbgkiacphmjdjdpjahlchjhaf";
 constexpr const char* kPagePath = "/api/page";
 
+constexpr core::TimeRange kAllTime{.start = core::TimePoint::min(), .end = core::TimePoint::max()};
+constexpr int kResultsShown = 50;
 constexpr std::chrono::days kImportedDays{30};
 
 std::int64_t to_ms(core::TimePoint time) { return time.time_since_epoch().count(); }
@@ -92,20 +96,26 @@ core::CategoryId read_id(const httplib::Request& request) {
     return id;
 }
 
-json to_json(const core::Block& block) {
-    json window = nullptr;
-    if (block.window) {
-        window = {{"app", block.window->app},
-                  {"name", core::app_name(block.window->app)},
-                  {"title", block.window->title},
-                  {"address", block.window->address},
-                  {"website", core::website_of(block.window->address)}};
+json to_json(const std::optional<core::Window>& window) {
+    if (!window) {
+        return nullptr;
     }
+    return {{"app", window->app},
+            {"name", core::app_name(window->app)},
+            {"title", window->title},
+            {"address", window->address},
+            {"website", core::website_of(window->address)}};
+}
+
+json to_json(const core::Block& block) {
     return {{"start", to_ms(block.range.start)},
             {"end", to_ms(block.range.end)},
-            {"window", std::move(window)},
+            {"window", to_json(block.window)},
             {"watching", block.watching},
-            {"category", block.category}};
+            {"category", block.category},
+            {"categoryChosen", block.chosen_category.has_value()},
+            {"entry", block.entry},
+            {"label", block.label}};
 }
 
 void reply(httplib::Response& response, const json& body) {
@@ -230,6 +240,7 @@ class Server::Implementation {
             change_title_filters(request, response);
         });
         add_category_routes();
+        add_history_routes();
         http_.Put("/api/excluded-apps/:app", [this](const auto& request, auto& response) {
             const std::string& app = request.path_params.at("app");
             database_->exclude_app(app);
@@ -265,6 +276,28 @@ class Server::Implementation {
         });
     }
 
+    void add_history_routes() {
+        http_.Get("/api/search", [this](const auto& request, auto& response) {
+            give_results(request.get_param_value("words"), response);
+        });
+        http_.Put("/api/entry-categories", [this](const auto& request, auto& response) {
+            choose_categories(request, response);
+        });
+        http_.Put("/api/away-label", [this](const auto& request, auto& response) {
+            if (const auto range = read_range(request, response)) {
+                database_->set_away_label(
+                    {.range = *range, .text = read_text(request, "label").value_or("")});
+                reply(response, json::object());
+            }
+        });
+        http_.Delete("/api/entries", [this](const auto& request, auto& response) {
+            if (const auto range = read_range(request, response)) {
+                recorder_->change_history([&] { database_->delete_range(*range); });
+                reply(response, json::object());
+            }
+        });
+    }
+
     void add_switch(const char* path, const char* name, std::function<void(bool)> change) {
         http_.Put(path,
                   [this, name, change = std::move(change)](const auto& request, auto& response) {
@@ -283,6 +316,7 @@ class Server::Implementation {
         std::vector<core::Block> blocks = core::build_timeline(
             range, database_->windows(range), database_->afk(range), database_->watching(range));
         core::Categorizer(database_->categories()).categorize(blocks);
+        core::add_labels(blocks, database_->away_labels(range));
         return blocks;
     }
 
@@ -370,6 +404,45 @@ class Server::Implementation {
         } catch (const json::exception&) {
             refuse(response, httplib::StatusCode::BadRequest_400,
                    R"(Send {"titleFilters": ["word"]}.)");
+        }
+    }
+
+    void give_results(const std::string& words, httplib::Response& response) const {
+        const auto found = core::search(words, database_->windows(kAllTime),
+                                        database_->afk(kAllTime), database_->away_labels(kAllTime));
+        json results = json::array();
+        for (const core::SearchResult& result : std::views::take(found, kResultsShown)) {
+            results.push_back({{"window", to_json(result.window)},
+                               {"label", result.label},
+                               {"total", result.total.count()},
+                               {"start", to_ms(result.last.start)},
+                               {"end", to_ms(result.last.end)}});
+        }
+        reply(response, {{"results", std::move(results)}, {"found", found.size()}});
+    }
+
+    void choose_categories(const httplib::Request& request, httplib::Response& response) {
+        try {
+            std::vector<core::CategoryChoice> choices;
+            const json body = json::parse(request.body);
+            for (const json& choice : body.at("choices")) {
+                const json& category = choice.at("category");
+                choices.push_back(
+                    {.entry = choice.at("entry").get<core::EntryId>(),
+                     .category = category.is_null()
+                                     ? std::nullopt
+                                     : std::optional(category.get<core::CategoryId>())});
+            }
+            json previous = json::array();
+            for (const core::CategoryChoice& choice : database_->choose_categories(choices)) {
+                previous.push_back(
+                    {{"entry", choice.entry},
+                     {"category", choice.category ? json(*choice.category) : json(nullptr)}});
+            }
+            reply(response, {{"previous", std::move(previous)}});
+        } catch (const json::exception&) {
+            refuse(response, httplib::StatusCode::BadRequest_400,
+                   "Send choices, each with an entry and a category or null.");
         }
     }
 

@@ -67,7 +67,8 @@ CategoryId Categorizer::category_of(const Window& window) const {
 void Categorizer::categorize(std::span<Block> blocks) const {
     for (Block& block : blocks) {
         if (block.window) {
-            block.category = category_of(*block.window);
+            block.category =
+                block.chosen_category ? *block.chosen_category : category_of(*block.window);
         }
     }
 }

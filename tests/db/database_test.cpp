@@ -13,6 +13,14 @@ core::TimePoint at(int seconds) { return core::TimePoint{std::chrono::seconds{se
 
 core::TimeRange range(int start, int end) { return {.start = at(start), .end = at(end)}; }
 
+std::vector<core::WindowEntry> windows_without_ids(const Database& database) {
+    auto entries = database.windows(range(0, 100));
+    for (core::WindowEntry& entry : entries) {
+        entry.id = 0;
+    }
+    return entries;
+}
+
 class DatabaseTest : public testing::Test {
   protected:
     void SetUp() override {
@@ -46,7 +54,7 @@ TEST_F(DatabaseTest, KeepsEntriesAfterReopening) {
             .app = "chrome.exe", .title = "Año nuevo ✓", .address = "https://example.com/a"}};
     Database(file()).add_window(entry);
 
-    EXPECT_EQ(Database(file()).windows(range(0, 100)), std::vector{entry});
+    EXPECT_EQ(windows_without_ids(Database(file())), std::vector{entry});
 }
 
 TEST_F(DatabaseTest, MovesTheEndOfAnEntry) {
@@ -87,7 +95,7 @@ TEST_F(DatabaseTest, AddsHistoryAndFindsTheFirstEntry) {
     database.add_history(std::vector{entry}, std::vector{range(20, 25)});
 
     EXPECT_EQ(database.first_entry(), at(20));
-    EXPECT_EQ(database.windows(range(0, 100)), std::vector{entry});
+    EXPECT_EQ(windows_without_ids(database), std::vector{entry});
     EXPECT_EQ(database.afk(range(0, 100)), std::vector{range(20, 25)});
 }
 
@@ -153,17 +161,85 @@ TEST_F(DatabaseTest, ChangesCategoriesAndRules) {
     EXPECT_THROW(database.add_rule(sport, core::RuleKind::App, "a"), DatabaseError);
 }
 
+TEST_F(DatabaseTest, ChoosesCategoriesAndUndoesIt) {
+    Database database(file());
+    const auto first =
+        database.add_window({.range = range(0, 10), .window = {.app = "a.exe", .title = ""}});
+    const auto second =
+        database.add_window({.range = range(10, 20), .window = {.app = "a.exe", .title = ""}});
+    const auto chosen = [&] {
+        std::vector<std::optional<core::CategoryId>> found;
+        for (const core::WindowEntry& entry : database.windows(range(0, 100))) {
+            found.push_back(entry.chosen_category);
+        }
+        return found;
+    };
+    using Choices = std::vector<core::CategoryChoice>;
+
+    EXPECT_EQ(database.choose_categories(Choices{{.entry = first, .category = 2}}),
+              (Choices{{.entry = first, .category = std::nullopt}}));
+    const auto previous = database.choose_categories(
+        Choices{{.entry = first, .category = core::kOther}, {.entry = second, .category = 1}});
+    EXPECT_EQ(chosen(), (std::vector<std::optional<core::CategoryId>>{core::kOther, 1}));
+
+    database.choose_categories(previous);
+    EXPECT_EQ(chosen(), (std::vector<std::optional<core::CategoryId>>{2, std::nullopt}));
+
+    database.delete_category(2);
+    EXPECT_EQ(chosen().at(0), std::nullopt);
+    database.choose_categories(Choices{{.entry = 999, .category = 1}});
+}
+
+TEST_F(DatabaseTest, LabelsTimeAway) {
+    Database database(file());
+    database.set_away_label({.range = range(10, 20), .text = "Lunch"});
+    database.set_away_label({.range = range(30, 40), .text = "Walk"});
+    database.set_away_label({.range = range(15, 25), .text = "Gym"});
+
+    EXPECT_EQ(database.away_labels(range(0, 30)),
+              (std::vector<core::AwayLabel>{{.range = range(15, 25), .text = "Gym"}}));
+    database.set_away_label({.range = range(15, 25), .text = ""});
+    EXPECT_EQ(database.away_labels(range(0, 100)).size(), 1);
+}
+
+TEST_F(DatabaseTest, DeletesARangeAndCutsWhatIsPartlyInside) {
+    Database database(file());
+    const core::Window window{.app = "a.exe", .title = "A", .address = "https://a.com"};
+    const auto id = database.add_window({.range = range(0, 50), .window = window});
+    database.add_window({.range = range(50, 60), .window = window});
+    database.choose_categories(std::vector<core::CategoryChoice>{{.entry = id, .category = 1}});
+    database.add_afk(range(10, 30));
+    database.add_watching(range(35, 80));
+    database.set_away_label({.range = range(10, 30), .text = "Lunch"});
+
+    database.delete_range(range(20, 40));
+
+    EXPECT_EQ(windows_without_ids(database),
+              (std::vector<core::WindowEntry>{
+                  {.range = range(0, 20), .window = window, .chosen_category = 1},
+                  {.range = range(40, 50), .window = window, .chosen_category = 1},
+                  {.range = range(50, 60), .window = window}}));
+    EXPECT_EQ(database.afk(range(0, 100)), std::vector{range(10, 20)});
+    EXPECT_EQ(database.watching(range(0, 100)), std::vector{range(40, 80)});
+    EXPECT_EQ(database.away_labels(range(0, 100)),
+              (std::vector<core::AwayLabel>{{.range = range(10, 20), .text = "Lunch"}}));
+
+    database.delete_range(range(0, 100));
+    EXPECT_EQ(database.first_entry(), std::nullopt);
+}
+
 TEST_F(DatabaseTest, UpgradesTheFirstVersionAndKeepsItsEntries) {
     const core::WindowEntry entry{.range = range(10, 20), .window = {.app = "a.exe", .title = "A"}};
     Database(file()).add_window(entry);
     run("DROP TABLE watching_entries; DROP TABLE settings; DROP TABLE title_filters;"
+        "DROP TABLE chosen_categories; DROP TABLE away_labels;"
         "DROP TABLE category_rules; DROP TABLE categories;"
         "ALTER TABLE window_entries DROP COLUMN address; PRAGMA user_version = 1");
 
     Database upgraded(file());
     upgraded.add_watching(range(12, 15));
 
-    EXPECT_EQ(upgraded.windows(range(0, 100)), std::vector{entry});
+    EXPECT_EQ(windows_without_ids(upgraded), std::vector{entry});
     EXPECT_EQ(upgraded.watching(range(0, 100)), std::vector{range(12, 15)});
 }
 

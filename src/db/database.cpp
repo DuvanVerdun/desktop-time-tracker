@@ -3,6 +3,7 @@
 #include <sqlite3.h>
 
 #include <array>
+#include <format>
 
 namespace db {
 namespace {
@@ -66,6 +67,19 @@ constexpr std::array kUpgrades{
             (5, 'app', 'File Explorer'), (5, 'app', 'Settings'), (5, 'app', 'Notepad'),
             (5, 'app', 'Calculator'), (5, 'app', 'Task Manager');
     )sql",
+    R"sql(
+        CREATE TABLE chosen_categories (
+            entry_id INTEGER PRIMARY KEY REFERENCES window_entries (id) ON DELETE CASCADE,
+            category_id INTEGER REFERENCES categories (id) ON DELETE CASCADE
+        ) STRICT;
+        CREATE INDEX chosen_categories_by_category ON chosen_categories (category_id);
+        CREATE TABLE away_labels (
+            id INTEGER PRIMARY KEY,
+            start_ms INTEGER NOT NULL,
+            end_ms INTEGER NOT NULL,
+            label TEXT NOT NULL
+        ) STRICT;
+    )sql",
 };
 
 std::int64_t to_ms(core::TimePoint time) { return time.time_since_epoch().count(); }
@@ -92,7 +106,8 @@ Database::Database(const std::filesystem::path& file) {
         throw_last_error(connection);
     }
     execute(connection,
-            "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA foreign_keys = ON;");
+            "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA foreign_keys = ON; "
+            "PRAGMA secure_delete = ON;");
     upgrade();
 }
 
@@ -158,15 +173,24 @@ void Database::set_watching_end(core::EntryId id, core::TimePoint end) {
 }
 
 std::vector<core::WindowEntry> Database::windows(const core::TimeRange& range) const {
+    constexpr int kIdColumn = 5;
+    constexpr int kIsChosenColumn = 6;
+    constexpr int kChosenColumn = 7;
     Statement rows(connection_.get(),
-                   "SELECT start_ms, end_ms, app, title, address FROM window_entries "
-                   "WHERE end_ms > ? AND start_ms < ? ORDER BY start_ms");
+                   "SELECT w.start_ms, w.end_ms, w.app, w.title, w.address, w.id, "
+                   "c.entry_id IS NOT NULL, c.category_id FROM window_entries w "
+                   "LEFT JOIN chosen_categories c ON c.entry_id = w.id "
+                   "WHERE w.end_ms > ? AND w.start_ms < ? ORDER BY w.start_ms");
     rows.bind(to_ms(range.start)).bind(to_ms(range.end));
     std::vector<core::WindowEntry> entries;
     while (rows.step()) {
         entries.push_back(
             {.range = read_range(rows),
-             .window = {.app = rows.text(2), .title = rows.text(3), .address = rows.text(4)}});
+             .window = {.app = rows.text(2), .title = rows.text(3), .address = rows.text(4)},
+             .id = rows.integer(kIdColumn),
+             .chosen_category = rows.integer(kIsChosenColumn) == 0
+                                    ? std::nullopt
+                                    : std::optional(rows.integer(kChosenColumn))});
     }
     return entries;
 }
@@ -310,6 +334,115 @@ void Database::add_rule(core::CategoryId category, core::RuleKind kind, std::str
 
 void Database::delete_rule(core::CategoryId id) {
     Statement(connection_.get(), "DELETE FROM category_rules WHERE id = ?").bind(id).step();
+}
+
+std::vector<core::CategoryChoice> Database::choose_categories(
+    std::span<const core::CategoryChoice> choices) {
+    Transaction transaction(connection_.get());
+    std::vector<core::CategoryChoice> previous;
+    previous.reserve(choices.size());
+    for (const core::CategoryChoice& choice : choices) {
+        Statement row(connection_.get(),
+                      "SELECT category_id FROM chosen_categories WHERE entry_id = ?");
+        const bool had_choice = row.bind(choice.entry).step();
+        previous.push_back({.entry = choice.entry,
+                            .category = had_choice ? std::optional(row.integer(0)) : std::nullopt});
+        if (choice.category) {
+            Statement(connection_.get(),
+                      "INSERT OR REPLACE INTO chosen_categories (entry_id, category_id) "
+                      "SELECT id, nullif(?, 0) FROM window_entries WHERE id = ?")
+                .bind(*choice.category)
+                .bind(choice.entry)
+                .step();
+        } else {
+            Statement(connection_.get(), "DELETE FROM chosen_categories WHERE entry_id = ?")
+                .bind(choice.entry)
+                .step();
+        }
+    }
+    transaction.commit();
+    return previous;
+}
+
+std::vector<core::AwayLabel> Database::away_labels(const core::TimeRange& range) const {
+    Statement rows(connection_.get(),
+                   "SELECT start_ms, end_ms, label FROM away_labels "
+                   "WHERE end_ms > ? AND start_ms < ? ORDER BY start_ms");
+    rows.bind(to_ms(range.start)).bind(to_ms(range.end));
+    std::vector<core::AwayLabel> labels;
+    while (rows.step()) {
+        labels.push_back({.range = read_range(rows), .text = rows.text(2)});
+    }
+    return labels;
+}
+
+void Database::set_away_label(const core::AwayLabel& label) {
+    Transaction transaction(connection_.get());
+    Statement(connection_.get(), "DELETE FROM away_labels WHERE end_ms > ? AND start_ms < ?")
+        .bind(to_ms(label.range.start))
+        .bind(to_ms(label.range.end))
+        .step();
+    if (!label.text.empty()) {
+        Statement(connection_.get(),
+                  "INSERT INTO away_labels (start_ms, end_ms, label) VALUES (?, ?, ?)")
+            .bind(to_ms(label.range.start))
+            .bind(to_ms(label.range.end))
+            .bind(label.text)
+            .step();
+    }
+    transaction.commit();
+}
+
+void Database::split_window(core::TimePoint at) {
+    Statement found(connection_.get(),
+                    "SELECT id FROM window_entries WHERE start_ms < ?1 AND end_ms > ?1");
+    if (!found.bind(to_ms(at)).step()) {
+        return;
+    }
+    const core::EntryId first = found.integer(0);
+    Statement second(connection_.get(),
+                     "INSERT INTO window_entries (start_ms, end_ms, app, title, address) "
+                     "SELECT ?, end_ms, app, title, address FROM window_entries WHERE id = ? "
+                     "RETURNING id");
+    second.bind(to_ms(at)).bind(first).step();
+    Statement(connection_.get(),
+              "INSERT INTO chosen_categories (entry_id, category_id) "
+              "SELECT ?, category_id FROM chosen_categories WHERE entry_id = ?")
+        .bind(second.integer(0))
+        .bind(first)
+        .step();
+    set_window_end(first, at);
+}
+
+void Database::delete_range(const core::TimeRange& range) {
+    Transaction transaction(connection_.get());
+    split_window(range.start);
+    split_window(range.end);
+    delete_inside("window_entries", range);
+    for (const std::string_view table : {"afk_entries", "watching_entries", "away_labels"}) {
+        const std::string_view columns = table == "away_labels" ? "end_ms, label" : "end_ms";
+        const std::string split = std::format(
+            "INSERT INTO {0} (start_ms, {1}) SELECT ?1, {1} FROM {0} "
+            "WHERE start_ms < ?1 AND end_ms > ?1",
+            table, columns);
+        const std::string trim =
+            std::format("UPDATE {} SET end_ms = ?1 WHERE start_ms < ?1 AND end_ms > ?1", table);
+        for (const core::TimePoint at : {range.start, range.end}) {
+            Statement(connection_.get(), split).bind(to_ms(at)).step();
+            Statement(connection_.get(), trim).bind(to_ms(at)).step();
+        }
+        delete_inside(table, range);
+    }
+    transaction.commit();
+    execute(connection_.get(), "PRAGMA wal_checkpoint(TRUNCATE)");
+}
+
+void Database::delete_inside(std::string_view table, const core::TimeRange& range) {
+    Statement(connection_.get(),
+              std::format("DELETE FROM {} WHERE start_ms >= ? AND end_ms <= ?", table))
+        .bind(to_ms(range.start))
+        .bind(to_ms(range.end))
+        .step();
 }
 
 }

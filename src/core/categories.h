@@ -12,9 +12,6 @@
 
 namespace core {
 
-/// Identifies a category, or one of its rules.
-using CategoryId = std::int64_t;
-
 /// The category of everything that matches no rule.
 constexpr CategoryId kOther = 0;
 
@@ -47,7 +44,8 @@ struct Category {
     bool operator==(const Category&) const = default;
 };
 
-/// Finds the category of windows. Titles beat websites, and websites beat apps.
+/// Finds the category of windows. What the user chose for an entry beats every rule. Titles beat
+/// websites, and websites beat apps.
 class Categorizer {
   public:
     explicit Categorizer(std::span<const Category> categories);

@@ -2,6 +2,11 @@
 
 What changed for the user in each version, newest first. The rules are in [Development](docs/development.md#versions).
 
+## 0.11.0 (2026-12-30)
+
+- Added: choose when your day starts, for people who stay up late, and if weeks start on Monday or Sunday.
+- Added: search shows the total time of what it finds: today, this week, this month and all time.
+
 ## 0.10.0 (2026-12-30)
 
 - Changed: Settings has a sidebar: General, Categories, Tracking, Privacy and Data.

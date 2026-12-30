@@ -213,9 +213,18 @@ export function deleteTime({ start, end }: Range): Promise<unknown> {
   return request(`entries?from=${String(start)}&to=${String(end)}`, { method: "DELETE" });
 }
 
+/** What a search found, most recent first. Only the first results are included. */
+export interface Found {
+  results: SearchResult[];
+  found: number;
+  /** The time of everything that was found, since each moment that was asked for. */
+  totals: number[];
+}
+
 /** Finds the titles, apps, addresses and labels that contain all the words. */
-export function search(words: string): Promise<{ results: SearchResult[]; found: number }> {
-  return request(`search?words=${encodeURIComponent(words)}`);
+export function search(words: string, since: number[]): Promise<Found> {
+  const moments = since.map((moment) => `&since=${String(moment)}`).join("");
+  return request(`search?words=${encodeURIComponent(words)}${moments}`);
 }
 
 /** The daily copies, newest first, and why the last one failed, if it did. */

@@ -4,6 +4,7 @@ import { placeOf } from "./apps";
 import type { Selection } from "./lanes";
 import { PausedReminder } from "./Pause";
 import { PeriodPicker } from "./PeriodPicker";
+import { readCalendar, saveCalendar } from "./calendar";
 import { SearchResults } from "./SearchResults";
 import { Settings } from "./Settings";
 import { dayRange, describePeriod, periodRange, type Period } from "./time";
@@ -18,7 +19,8 @@ const TABS = ["Overview", "Timeline", "Settings"] as const;
 
 /** The whole page. */
 export function App() {
-  const today = useToday();
+  const [calendar, setCalendar] = useState(readCalendar);
+  const today = useToday(calendar);
   const [tab, openTab] = useHashPart(TABS, 0);
   const [moment, setMoment] = useState<number | null>(null);
   const [period, setPeriod] = useState<Period>("day");
@@ -53,8 +55,8 @@ export function App() {
     );
   };
   const shownPeriod = tab === "Timeline" ? "day" : period;
-  const range = periodRange(moment ?? today.start, shownPeriod);
-  const day = dayRange(moment ?? today.start);
+  const range = periodRange(moment ?? today.start, shownPeriod, 0, calendar);
+  const day = dayRange(moment ?? today.start, 0, calendar);
   const showsTime = tab === "Overview" || tab === "Timeline";
   const notice = problem ?? error;
 
@@ -101,7 +103,9 @@ export function App() {
       {query ? (
         <>
           <h1>Search</h1>
-          {!error && <SearchResults words={query} onOpen={openResult} />}
+          {!error && (
+            <SearchResults words={query} today={today} calendar={calendar} onOpen={openResult} />
+          )}
         </>
       ) : (
         <>
@@ -112,13 +116,19 @@ export function App() {
                 range={range}
                 period={shownPeriod}
                 today={today}
+                calendar={calendar}
                 onMove={showMoment}
                 onPeriod={tab === "Timeline" ? null : setPeriod}
               />
             )}
           </header>
           {!error && tab === "Overview" && (
-            <OverviewTab range={range} period={period} categories={categories ?? []} />
+            <OverviewTab
+              calendar={calendar}
+              range={range}
+              period={period}
+              categories={categories ?? []}
+            />
           )}
           {!error && tab === "Timeline" && (
             <TimelineTab
@@ -130,7 +140,18 @@ export function App() {
               onChange={change}
             />
           )}
-          {tab === "Settings" && status && <Settings status={status} onChange={change} />}
+          {tab === "Settings" && status && (
+            <Settings
+              status={status}
+              calendar={calendar}
+              onCalendar={(next) => {
+                saveCalendar(next);
+                setCalendar(next);
+                showMoment(null);
+              }}
+              onChange={change}
+            />
+          )}
         </>
       )}
     </main>

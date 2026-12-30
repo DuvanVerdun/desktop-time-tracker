@@ -8,6 +8,8 @@ import {
   type Status,
 } from "./api";
 import { Backups } from "./Backups";
+import type { Calendar } from "./calendar";
+import { CalendarPicker } from "./CalendarPicker";
 import { CategoryList } from "./CategoryList";
 import { CountVideos } from "./CountVideos";
 import { Export } from "./Export";
@@ -21,11 +23,13 @@ const SECTIONS = ["General", "Categories", "Tracking", "Privacy", "Data"] as con
 
 interface Props {
   status: Status;
+  calendar: Calendar;
+  onCalendar: (calendar: Calendar) => void;
   onChange: (action: Promise<unknown>) => void;
 }
 
 /** The tab with everything the user can choose, in sections. */
-export function Settings({ status, onChange }: Props) {
+export function Settings({ status, calendar, onCalendar, onChange }: Props) {
   const [section, openSection] = useHashPart(SECTIONS, 1);
   return (
     <div className="settings">
@@ -46,6 +50,7 @@ export function Settings({ status, onChange }: Props) {
         {section === "General" && (
           <>
             <ThemePicker />
+            <CalendarPicker calendar={calendar} onChange={onCalendar} />
             <PauseTracking
               paused={status.paused}
               onChange={(paused) => {

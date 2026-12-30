@@ -1,3 +1,4 @@
+import type { Calendar } from "./calendar";
 import { fromDateInput, periodRange, PERIODS, toDateInput, type Period, type Range } from "./time";
 
 const NOW_LABELS: Record<Period, string> = {
@@ -11,14 +12,15 @@ interface Props {
   range: Range;
   period: Period;
   today: Range;
-  /** Shows the period that contains a moment. Null means today, also after midnight. */
+  calendar: Calendar;
+  /** Shows the period that contains a moment. Null means today, also when the next day starts. */
   onMove: (moment: number | null) => void;
   /** Null when only days can be shown. */
   onPeriod: ((period: Period) => void) | null;
 }
 
 /** Buttons and a date field to choose which day, week, month or year to show. */
-export function PeriodPicker({ range, period, today, onMove, onPeriod }: Props) {
+export function PeriodPicker({ range, period, today, calendar, onMove, onPeriod }: Props) {
   const isNow = range.end > today.start;
   const move = (moment: number) => {
     onMove(moment >= today.start ? null : moment);
@@ -43,7 +45,7 @@ export function PeriodPicker({ range, period, today, onMove, onPeriod }: Props) 
       <button
         aria-label={`Previous ${period}`}
         onClick={() => {
-          move(periodRange(range.start, period, -1).start);
+          move(periodRange(range.start, period, -1, calendar).start);
         }}
       >
         ‹
@@ -62,7 +64,7 @@ export function PeriodPicker({ range, period, today, onMove, onPeriod }: Props) 
         aria-label={`Next ${period}`}
         disabled={isNow}
         onClick={() => {
-          const next = periodRange(range.start, period, 1);
+          const next = periodRange(range.start, period, 1, calendar);
           move(next.end > today.start ? today.start : next.start);
         }}
       >

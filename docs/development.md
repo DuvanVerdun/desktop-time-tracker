@@ -21,6 +21,7 @@ Exit the app before building it. Run commands from the project folder in PowerSh
 | Run every check | `powershell -ExecutionPolicy Bypass -File scripts\check.ps1` |
 | Run one part (`style`, `cpp` or `ui`) | Add its name to the command above |
 | Work on the page with instant changes, while the app runs | `npm --prefix ui run dev` |
+| Try the page with invented data, without the app | `npm --prefix ui run sample` |
 | Fix page formatting | `npm --prefix ui run format` |
 
 CMake downloads the C++ libraries, at the exact versions listed in `cmake/dependencies.cmake`.

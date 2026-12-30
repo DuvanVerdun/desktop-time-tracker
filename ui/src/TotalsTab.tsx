@@ -3,7 +3,7 @@ import { getTotals, type Category, type PlaceTotal } from "./api";
 import { placeColor, placeName, placeOf } from "./apps";
 import { Bars, type Bar } from "./Bars";
 import { categoryColor, categoryName } from "./categories";
-import { formatDuration, type Range } from "./time";
+import { formatDuration, MINUTE, type Range } from "./time";
 import { useLive } from "./useLive";
 
 const PLACES_SHOWN = 10;
@@ -40,10 +40,12 @@ export function TotalsTab({ range, categories }: Props) {
   }
 
   const active = sum(data.places);
-  const hidden = showAll ? [] : data.places.slice(PLACES_SHOWN);
-  const places = data.places.slice(0, data.places.length - hidden.length).map(toBar);
-  if (hidden.length > 0) {
-    places.push({ key: "", name: "Other", color: "var(--away)", total: sum(hidden) });
+  const listed = data.places.filter(({ total }) => total >= MINUTE);
+  const shown = showAll ? listed : listed.slice(0, PLACES_SHOWN);
+  const places = shown.map(toBar);
+  const rest = active - sum(shown);
+  if (rest >= MINUTE) {
+    places.push({ key: "", name: "Other", color: "var(--away)", total: rest });
   }
   return (
     <section className="card" aria-label="Totals">
@@ -60,15 +62,15 @@ export function TotalsTab({ range, categories }: Props) {
           total,
         }))}
       />
-      <Bars title="Apps and websites" whole={active} bars={places} />
-      {data.places.length > PLACES_SHOWN && (
+      {places.length > 0 && <Bars title="Apps and websites" whole={active} bars={places} />}
+      {listed.length > PLACES_SHOWN && (
         <button
           className="more"
           onClick={() => {
             setShowAll(!showAll);
           }}
         >
-          {showAll ? "Show fewer" : `Show all ${String(data.places.length)}`}
+          {showAll ? "Show fewer" : `Show all ${String(listed.length)}`}
         </button>
       )}
     </section>

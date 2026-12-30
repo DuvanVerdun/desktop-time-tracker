@@ -5,6 +5,7 @@ const tracker = "http://127.0.0.1:5717";
 
 export default defineConfig({
   plugins: [react()],
+  build: { cssTarget: "chrome123" },
   server: {
     proxy: { "/api": { target: tracker, changeOrigin: true, headers: { origin: tracker } } },
   },

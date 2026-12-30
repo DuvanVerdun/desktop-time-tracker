@@ -77,7 +77,7 @@ All take effect with the next sample. A title filter is a word: a window is drop
 
 ## Totals
 
-Time away doesn't count, and watching does. Days start at midnight and weeks on Monday. The page shows the 10 most used apps and adds up the rest as "Other".
+Time away doesn't count, and watching does. Days start at midnight and weeks on Monday. The page shows the 10 most used apps and websites and adds up the rest as "Other". Those under a minute are never listed.
 
 ## Import from ActivityWatch
 

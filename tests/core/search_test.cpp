@@ -14,7 +14,7 @@ TimeRange range(int start, int end) {
 class SearchTest : public testing::Test {
   protected:
     [[nodiscard]] std::vector<SearchResult> find(const char* query) const {
-        return search(query, windows, afk, labels);
+        return search(query, windows, afk, labels).results;
     }
 
     Window notes{.app = "Code.exe", .title = "Año nuevo"};
@@ -51,6 +51,15 @@ TEST_F(SearchTest, ShowsTheMostRecentFirst) {
     ASSERT_EQ(results.size(), 3);
     EXPECT_EQ(results.at(0).window, notes);
     EXPECT_EQ(results.at(1).window, news);
+}
+
+TEST_F(SearchTest, AddsUpTheTimeSinceAMoment) {
+    const auto stretches = search("n", windows, afk, labels).stretches;
+    const auto since = [&](int start) { return total_since(TimePoint{seconds{start}}, stretches); };
+
+    EXPECT_EQ(since(0), seconds{40});
+    EXPECT_EQ(since(28), seconds{12});
+    EXPECT_EQ(since(100), seconds{0});
 }
 
 TEST_F(SearchTest, FindsNothingWithoutWords) {

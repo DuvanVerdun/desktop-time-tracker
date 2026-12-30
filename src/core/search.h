@@ -22,12 +22,24 @@ struct SearchResult {
     bool operator==(const SearchResult&) const = default;
 };
 
-/// Finds the windows and labels that contain all the words, ignoring case, most recent first.
+/// What a search found.
+struct Found {
+    /// The most recent first.
+    std::vector<SearchResult> results;
+
+    /// Every stretch of time that matches.
+    std::vector<TimeRange> stretches;
+};
+
+/// Adds up the part of some stretches that comes after a moment.
+std::chrono::milliseconds total_since(TimePoint since, std::span<const TimeRange> stretches);
+
+/// Finds the windows and labels that contain all the words, ignoring case.
 /// Windows are searched by the name of the app, the title and the address.
 /// @param query Words separated by spaces. Without words, nothing is found.
 /// @param windows Sorted by start, without overlaps.
 /// @param afk Sorted by start.
-std::vector<SearchResult> search(std::string_view query, std::span<const WindowEntry> windows,
-                                 std::span<const TimeRange> afk, std::span<const AwayLabel> labels);
+Found search(std::string_view query, std::span<const WindowEntry> windows,
+             std::span<const TimeRange> afk, std::span<const AwayLabel> labels);
 
 }

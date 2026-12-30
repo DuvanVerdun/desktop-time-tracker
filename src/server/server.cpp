@@ -58,8 +58,7 @@ std::string trim(const std::string& text) {
                : text.substr(start, text.find_last_not_of(" \t") - start + 1);
 }
 
-std::optional<core::TimePoint> read_time(const httplib::Request& request, const char* name) {
-    const std::string text = request.get_param_value(name);
+std::optional<core::TimePoint> parse_time(const std::string& text) {
     std::int64_t ms = 0;
     const char* end = std::to_address(text.end());
     const auto result = std::from_chars(text.data(), end, ms);
@@ -157,8 +156,8 @@ void refuse(httplib::Response& response, int status, const char* reason) {
 
 std::optional<core::TimeRange> read_range(const httplib::Request& request,
                                           httplib::Response& response) {
-    const auto from = read_time(request, "from");
-    const auto to = read_time(request, "to");
+    const auto from = parse_time(request.get_param_value("from"));
+    const auto to = parse_time(request.get_param_value("to"));
     if (!from || !to || *from >= *to) {
         refuse(response, httplib::StatusCode::BadRequest_400,
                "Send from and to in milliseconds, with from before to.");
@@ -309,9 +308,8 @@ class Server::Implementation {
     }
 
     void add_history_routes() {
-        http_.Get("/api/search", [this](const auto& request, auto& response) {
-            give_results(request.get_param_value("words"), response);
-        });
+        http_.Get("/api/search",
+                  [this](const auto& request, auto& response) { give_results(request, response); });
         http_.Put("/api/entry-categories", [this](const auto& request, auto& response) {
             choose_categories(request, response);
         });
@@ -473,18 +471,31 @@ class Server::Implementation {
         }
     }
 
-    void give_results(const std::string& words, httplib::Response& response) const {
-        const auto found = core::search(words, database_->windows(kAllTime),
-                                        database_->afk(kAllTime), database_->away_labels(kAllTime));
+    void give_results(const httplib::Request& request, httplib::Response& response) const {
+        const auto found =
+            core::search(request.get_param_value("words"), database_->windows(kAllTime),
+                         database_->afk(kAllTime), database_->away_labels(kAllTime));
         json results = json::array();
-        for (const core::SearchResult& result : std::views::take(found, kResultsShown)) {
+        for (const core::SearchResult& result : std::views::take(found.results, kResultsShown)) {
             results.push_back({{"window", to_json(result.window)},
                                {"label", result.label},
                                {"total", result.total.count()},
                                {"start", to_ms(result.last.start)},
                                {"end", to_ms(result.last.end)}});
         }
-        reply(response, {{"results", std::move(results)}, {"found", found.size()}});
+        json totals = json::array();
+        for (std::size_t index = 0; index < request.get_param_value_count("since"); ++index) {
+            const auto since = parse_time(request.get_param_value("since", index));
+            if (!since) {
+                refuse(response, httplib::StatusCode::BadRequest_400,
+                       "Send since in milliseconds.");
+                return;
+            }
+            totals.push_back(core::total_since(*since, found.stretches).count());
+        }
+        reply(response, {{"results", std::move(results)},
+                         {"found", found.results.size()},
+                         {"totals", std::move(totals)}});
     }
 
     void choose_categories(const httplib::Request& request, httplib::Response& response) {

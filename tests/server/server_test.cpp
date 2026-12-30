@@ -240,8 +240,10 @@ TEST_F(ServerTest, DeletesARange) {
 
 TEST_F(ServerTest, Searches) {
     database.add_window({.range = range(0, 100), .window = {.app = "a.exe", .title = "My notes"}});
-    const json found = body_of(client.Get("/api/search?words=NOTES%20my"));
+    const json found = body_of(client.Get("/api/search?words=NOTES%20my&since=60&since=0"));
     EXPECT_EQ(found.at("found"), 1);
+    EXPECT_EQ(found.at("totals"), (json{40, 100}));
+    EXPECT_EQ(status_of(client.Get("/api/search?words=a&since=x")), 400);
     EXPECT_EQ(found.at("results").at(0).at("window").at("title"), "My notes");
     EXPECT_EQ(found.at("results").at(0).at("total"), 100);
     EXPECT_EQ(body_of(client.Get("/api/search")).at("found"), 0);

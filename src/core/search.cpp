@@ -31,9 +31,18 @@ bool contains_all(const std::string& text, const std::vector<std::string>& words
 
 }
 
-std::vector<SearchResult> search(std::string_view query, std::span<const WindowEntry> windows,
-                                 std::span<const TimeRange> afk,
-                                 std::span<const AwayLabel> labels) {
+std::chrono::milliseconds total_since(TimePoint since, std::span<const TimeRange> stretches) {
+    std::chrono::milliseconds total{0};
+    for (const TimeRange& stretch : stretches) {
+        if (stretch.end > since) {
+            total += stretch.end - std::max(stretch.start, since);
+        }
+    }
+    return total;
+}
+
+Found search(std::string_view query, std::span<const WindowEntry> windows,
+             std::span<const TimeRange> afk, std::span<const AwayLabel> labels) {
     const std::vector<std::string> words = split_words(query);
     if (words.empty()) {
         return {};
@@ -45,6 +54,7 @@ std::vector<SearchResult> search(std::string_view query, std::span<const WindowE
                             words);
     });
 
+    Found found;
     std::map<std::tuple<std::string, std::string, std::string>, SearchResult> groups;
     for (const Block& block : build_timeline(kAllTime, matches, afk, {})) {
         if (!block.window) {
@@ -55,24 +65,25 @@ std::vector<SearchResult> search(std::string_view query, std::span<const WindowE
         group.window = window;
         group.total += block.range.end - block.range.start;
         group.last = block.range;
+        found.stretches.push_back(block.range);
     }
 
-    std::vector<SearchResult> results;
-    results.reserve(groups.size());
+    found.results.reserve(groups.size());
     for (const auto& [key, group] : groups) {
-        results.push_back(group);
+        found.results.push_back(group);
     }
     for (const AwayLabel& label : labels) {
         if (contains_all(label.text, words)) {
-            results.push_back({.window = std::nullopt,
-                               .label = label.text,
-                               .total = label.range.end - label.range.start,
-                               .last = label.range});
+            found.stretches.push_back(label.range);
+            found.results.push_back({.window = std::nullopt,
+                                     .label = label.text,
+                                     .total = label.range.end - label.range.start,
+                                     .last = label.range});
         }
     }
-    std::ranges::sort(results, std::ranges::greater{},
+    std::ranges::sort(found.results, std::ranges::greater{},
                       [](const SearchResult& result) { return result.last.start; });
-    return results;
+    return found;
 }
 
 }

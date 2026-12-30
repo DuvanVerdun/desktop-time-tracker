@@ -38,17 +38,37 @@ export function periodRange(moment: number, period: Period, move = 0): Range {
   return { start: dayRange(moment, monday).start, end: dayRange(moment, monday + 6).end };
 }
 
-/** Writes a period like `Monday 5 January`, `5 to 11 January` or `January 2026`. */
-export function describePeriod(range: Range, period: Period): string {
-  const write = (moment: number, options: Intl.DateTimeFormatOptions) =>
-    new Date(moment).toLocaleDateString("en-GB", options);
-  if (period === "month") return write(range.start, { month: "long", year: "numeric" });
-  if (period === "day")
-    return write(range.start, { weekday: "long", day: "numeric", month: "long" });
-  const last = range.end - 1;
-  const isSameMonth = new Date(range.start).getMonth() === new Date(last).getMonth();
-  const first = write(range.start, { day: "numeric", ...(!isSameMonth && { month: "long" }) });
-  return `${first} to ${write(last, { day: "numeric", month: "long" })}`;
+function isPastYear(moment: number): boolean {
+  return new Date(moment).getFullYear() < new Date().getFullYear();
+}
+
+function writeDate(moment: number, options: Intl.DateTimeFormatOptions, withYear: boolean): string {
+  return new Date(moment).toLocaleDateString("en-US", {
+    ...options,
+    ...(withYear && { year: "numeric" }),
+  });
+}
+
+/**
+ * Writes a period like `Monday, January 5`, `Jan 5 – 11` or `January 2026`. Days and weeks of
+ * past years also have the year.
+ */
+export function describePeriod({ start, end }: Range, period: Period): string {
+  if (period === "month") return writeDate(start, { month: "long" }, true);
+  if (period === "day") {
+    return writeDate(start, { weekday: "long", month: "long", day: "numeric" }, isPastYear(start));
+  }
+  const last = new Date(end - 1);
+  const first = new Date(start);
+  const isSameYear = first.getFullYear() === last.getFullYear();
+  const withYear = isPastYear(start);
+  const from = writeDate(start, { month: "short", day: "numeric" }, withYear && !isSameYear);
+  const isSameMonth = first.getMonth() === last.getMonth();
+  const year = withYear ? `, ${String(last.getFullYear())}` : "";
+  const to = isSameMonth
+    ? String(last.getDate())
+    : writeDate(end - 1, { month: "short", day: "numeric" }, false);
+  return `${from} – ${to}${year}`;
 }
 
 /** Writes a local day like `2026-01-31`, the format of date inputs. */
@@ -73,9 +93,9 @@ export function formatTime(moment: number, withSeconds = false): string {
   });
 }
 
-/** Writes a moment like `5 Jan, 09:05`. */
+/** Writes a moment like `Jan 5, 09:05`, with the year if it is a past one. */
 export function formatMoment(moment: number): string {
-  const day = new Date(moment).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  const day = writeDate(moment, { month: "short", day: "numeric" }, isPastYear(moment));
   return `${day}, ${formatTime(moment)}`;
 }
 

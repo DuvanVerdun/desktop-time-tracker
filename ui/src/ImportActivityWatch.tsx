@@ -5,7 +5,7 @@ import { describeProblem } from "./useLive";
 function describeResult(imported: number): string {
   return imported === 0
     ? "There was nothing new to import."
-    : `Done. ${imported.toLocaleString("en-GB")} entries were added.`;
+    : `Done. ${imported.toLocaleString("en-US")} entries were added.`;
 }
 
 /** A button that copies the last month from ActivityWatch. */

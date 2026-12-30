@@ -1,5 +1,7 @@
 import { fromDateInput, periodRange, PERIODS, toDateInput, type Period, type Range } from "./time";
 
+const NOW_LABELS: Record<Period, string> = { day: "Today", week: "This week", month: "This month" };
+
 interface Props {
   range: Range;
   period: Period;
@@ -67,7 +69,7 @@ export function PeriodPicker({ range, period, today, onMove, onPeriod }: Props) 
           onMove(null);
         }}
       >
-        Today
+        {NOW_LABELS[period]}
       </button>
     </div>
   );

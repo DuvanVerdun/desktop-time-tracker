@@ -383,7 +383,7 @@ test("restores a backup only after asking", async () => {
   vi.stubGlobal("confirm", confirm);
   open("Settings");
   const list = await screen.findByRole("combobox", { name: "Backup" });
-  expect(list.textContent).toBe("Saturday 31 JanuaryBefore the last restore");
+  expect(list.textContent).toMatch(/^Saturday, January 31(, 2026)?Before the last restore$/);
   fireEvent.click(screen.getByRole("button", { name: "Restore" }));
   expect(confirm).toHaveBeenCalledOnce();
   expect(calls).not.toContain("POST /api/backups/2026-01-31/restore");
@@ -393,10 +393,28 @@ test("restores a backup only after asking", async () => {
   expect(calls).toContain("POST /api/backups/2026-01-31/restore");
 });
 
-test("pauses tracking", async () => {
-  render(<App />);
+test("pauses in Settings, and reminds of it on every tab until resumed", async () => {
+  open("Settings");
   fireEvent.click(await screen.findByRole("button", { name: /Pause tracking/ }));
-  await screen.findByText(/Nothing is being recorded/);
+
+  for (const tab of ["Overview", "Timeline", "Categories", "Settings"]) {
+    fireEvent.click(screen.getByRole("tab", { name: tab }));
+    expect(await screen.findByRole("button", { name: "Resume" })).toBeTruthy();
+  }
+  fireEvent.click(screen.getByRole("button", { name: "Resume" }));
+  await waitFor(() => {
+    expect(screen.queryByRole("button", { name: "Resume" })).toBeNull();
+  });
+  expect(bodies).toEqual([JSON.stringify({ paused: true }), JSON.stringify({ paused: false })]);
+});
+
+test("names the button that goes back to now after the period", async () => {
+  render(<App />);
+  expect(await screen.findByRole("button", { name: "Today" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Week" }));
+  expect(screen.getByRole("button", { name: "This week" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Month" }));
+  expect(screen.getByRole("button", { name: "This month" })).toBeTruthy();
 });
 
 test("goes to the previous day", async () => {

@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import type { Category } from "./api";
 import { arcPath, pointAt, spread } from "./arcs";
 import { formatShare } from "./Bars";
@@ -18,14 +18,17 @@ interface Props {
   totals: CategoryTotal[];
   categories: Category[];
   active: number;
+  /** The category to show brighter than the others. */
+  spotlight: number | null;
+  onPoint: (id: number | null) => void;
   /** What the middle shows until something is pointed at. */
   children: ReactNode;
 }
 
 /** The categories of a period as one circle, with their names next to them. */
-export function Donut({ totals, categories, active, children }: Props) {
+export function Donut(props: Props) {
+  const { totals, categories, active, spotlight, onPoint, children } = props;
   const id = useId();
-  const [pointed, setPointed] = useState<number | null>(null);
   const used = totals.filter(({ total }) => total > 0);
   const slices = used.map(({ id: category, total }, index) => {
     const from = used.slice(0, index).reduce((sum, slice) => sum + slice.total, 0) / active;
@@ -46,7 +49,7 @@ export function Donut({ totals, categories, active, children }: Props) {
     );
     return side.map((slice, index) => ({ ...slice, labelY: places[index] ?? slice.y }));
   });
-  const chosen = slices.find(({ category }) => category === pointed);
+  const chosen = slices.find(({ category }) => category === spotlight);
   return (
     <div className="donut">
       <svg viewBox="-262 -162 524 324" role="img" aria-label="Time per category">
@@ -83,12 +86,12 @@ export function Donut({ totals, categories, active, children }: Props) {
             fill="none"
             stroke={`url(#${id}-${String(index)})`}
             strokeWidth={THICKNESS}
-            opacity={pointed === null || pointed === category ? 1 : 0.3}
+            opacity={spotlight === null || spotlight === category ? 1 : 0.3}
             onPointerEnter={() => {
-              setPointed(category);
+              onPoint(category);
             }}
             onPointerLeave={() => {
-              setPointed(null);
+              onPoint(null);
             }}
           />
         ))}

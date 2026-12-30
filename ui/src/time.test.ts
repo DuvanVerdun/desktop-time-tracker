@@ -3,6 +3,8 @@ import {
   dayRange,
   describePeriod,
   formatMoment,
+  PERIODS,
+  periodOfLength,
   periodRange,
   readTime,
   formatDuration,
@@ -123,4 +125,12 @@ test("days can start later, so the night belongs to the day before", () => {
   expect(readTime(day, "12:00")).toBe(noon);
   expect(readTime(day, "04:00")).toBe(day.start);
   expect(readTime(day, "04:00", true)).toBe(day.end);
+});
+
+test("a period is recognized by its length", () => {
+  for (const period of PERIODS) {
+    const { start, end } = periodRange(noon, period);
+    expect(periodOfLength(end - start)).toBe(period);
+  }
+  expect(periodOfLength(4 * 24 * HOUR)).toBe("week");
 });

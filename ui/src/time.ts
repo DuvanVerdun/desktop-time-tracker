@@ -27,6 +27,14 @@ export const PERIODS = ["day", "week", "month", "year"] as const;
 /** One length of time that totals can be shown for. */
 export type Period = (typeof PERIODS)[number];
 
+/** Tells which period has about this length. */
+export function periodOfLength(length: number): Period {
+  const days = length / (24 * HOUR);
+  if (days < 1.5) return "day";
+  if (days < 7.5) return "week";
+  return days < 31.5 ? "month" : "year";
+}
+
 /** Returns the local day, week, month or year that contains a moment, moved by some of them. */
 export function periodRange(
   moment: number,

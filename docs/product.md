@@ -2,7 +2,7 @@
 
 ## Name
 
-"Desktop Time Tracker" is temporary. The favorite idea is **Vestige** (a trace left behind), but it is not decided, so only the design branches use it.
+"Desktop Time Tracker" is temporary. The name should say what the app does. **TimeTrail** and **ScreenDay** are being tried on the design branches. Nothing is decided.
 
 ## Problem
 

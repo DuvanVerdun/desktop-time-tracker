@@ -1,12 +1,14 @@
 import { useState } from "react";
-import type { Category, PlaceTotal, Totals } from "./api";
-import { placeName, placeOf } from "./apps";
+import type { Category, Totals } from "./api";
+import { placeOf, totalsOfApps } from "./apps";
 import { Bars, type Bar } from "./Bars";
 import { categoryColor, findCategory, OTHER } from "./categories";
 import { MINUTE } from "./time";
 
 const SHOWN = 7;
-const LISTS = ["Apps and websites", "Window titles"] as const;
+const LISTS = ["Apps", "Websites", "Titles"] as const;
+
+type List = (typeof LISTS)[number];
 
 interface Props {
   totals: Totals;
@@ -15,28 +17,43 @@ interface Props {
   active: number;
 }
 
-function sum(bars: { total: number }[]): number {
-  return bars.reduce((all, { total }) => all + total, 0);
+function barsOf(list: List, { places, titles }: Totals, categories: Category[]): Bar[] {
+  const colorOf = (place: Parameters<typeof findCategory>[1]) =>
+    categoryColor(findCategory(categories, place));
+  if (list === "Apps") {
+    return totalsOfApps(places).map(({ app, name, total, main }) => ({
+      key: app,
+      name,
+      color: colorOf(main),
+      total,
+    }));
+  }
+  if (list === "Websites") {
+    return places
+      .filter(({ website }) => website)
+      .map((place) => ({
+        key: `${place.app} ${place.website}`,
+        name: place.website,
+        color: colorOf(place),
+        total: place.total,
+      }));
+  }
+  return titles.map((title) => ({
+    key: `${placeOf(title)} ${title.title}`,
+    name: title.title,
+    color: colorOf(title),
+    total: title.total,
+  }));
 }
 
-/** What was used the most: apps and websites, or window titles. */
+/** What was used the most: apps, websites or window titles. */
 export function Ranking({ totals, categories, active }: Props) {
-  const [list, setList] = useState<(typeof LISTS)[number]>(LISTS[0]);
+  const [list, setList] = useState<List>("Apps");
   const [showAll, setShowAll] = useState(false);
-  const toBar = (key: string, name: string, place: PlaceTotal & { title?: string }): Bar => ({
-    key,
-    name,
-    color: categoryColor(findCategory(categories, place)),
-    total: place.total,
-  });
-  const all = (
-    list === "Window titles"
-      ? totals.titles.map((title) => toBar(`${placeOf(title)} ${title.title}`, title.title, title))
-      : totals.places.map((place) => toBar(placeOf(place), placeName(place), place))
-  ).filter(({ total }) => total >= MINUTE);
+  const all = barsOf(list, totals, categories).filter(({ total }) => total >= MINUTE);
   const bars = showAll ? all : all.slice(0, SHOWN);
-  const rest = active - sum(bars);
-  if (list === "Apps and websites" && rest >= MINUTE) {
+  const rest = active - bars.reduce((sum, { total }) => sum + total, 0);
+  if (list === "Apps" && rest >= MINUTE) {
     bars.push({ key: "", name: "Other", color: categoryColor(OTHER), total: rest });
   }
   return (
@@ -52,12 +69,16 @@ export function Ranking({ totals, categories, active }: Props) {
                 setList(name);
               }}
             >
-              {name === "Window titles" ? "Titles" : "Apps"}
+              {name}
             </button>
           ))}
         </div>
       </header>
-      <Bars title={list} whole={active} bars={bars} hasLongNames={list === "Window titles"} />
+      {bars.length > 0 ? (
+        <Bars title={list} whole={active} bars={bars} hasLongNames={list === "Titles"} />
+      ) : (
+        <p>Nothing here in this time.</p>
+      )}
       {all.length > SHOWN && (
         <button
           className="more"

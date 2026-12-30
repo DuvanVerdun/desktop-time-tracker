@@ -14,6 +14,9 @@ interface Props {
   parts: Part[];
   blocks: Block[];
   categories: Category[];
+  /** The category to show brighter than the others. */
+  spotlight: number | null;
+  onPoint: (id: number | null) => void;
 }
 
 const NAMES: Record<Period, string> = {
@@ -24,7 +27,8 @@ const NAMES: Record<Period, string> = {
 };
 
 /** Rows of small squares that show when each thing happened. Stronger is more time. */
-export function Pattern({ range, period, totals, parts, blocks, categories }: Props) {
+export function Pattern(props: Props) {
+  const { range, period, totals, parts, blocks, categories, spotlight, onPoint } = props;
   const isWeek = period === "week";
   const cells =
     period === "day"
@@ -34,10 +38,12 @@ export function Pattern({ range, period, totals, parts, blocks, categories }: Pr
         : cellsOfParts(parts, totals);
   const rows = (isWeek ? parts : totals).map((row, index) => ({
     name: "id" in row ? categoryName(categories, row.id) : partName(row, "week"),
-    color: "id" in row ? categoryColor(row.id) : null,
+    category: "id" in row ? row.id : null,
     total: row.total,
     cells: cells[index] ?? [],
   }));
+  const isFaded = (category: number | null) =>
+    spotlight !== null && category !== null && category !== spotlight;
   const hasHours = period === "day" || isWeek;
   const label = ({ start }: Cell) => {
     if (hasHours) return (start - range.start) % HOUR === 0 ? formatTime(start) : "";
@@ -53,16 +59,26 @@ export function Pattern({ range, period, totals, parts, blocks, categories }: Pr
       <header>
         <h2>{NAMES[period]}</h2>
       </header>
-      {rows.map(({ name, color, total, cells: row }) => (
-        <div key={name} className="pattern-row">
+      {rows.map(({ name, category: own, total, cells: row }) => (
+        <div
+          key={name}
+          className={isFaded(own) ? "pattern-row faded" : "pattern-row"}
+          onPointerEnter={() => {
+            onPoint(own);
+          }}
+          onPointerLeave={() => {
+            onPoint(null);
+          }}
+        >
           <span className="found">
-            {color && <span className="swatch" style={{ background: color }} />}
+            {own !== null && <span className="swatch" style={{ background: categoryColor(own) }} />}
             {name}
           </span>
           <span className="cells">
             {row.map(({ start, category, strength }) => (
               <span
                 key={start}
+                className={own === null && isFaded(category) ? "faded" : undefined}
                 style={
                   strength > 0
                     ? {

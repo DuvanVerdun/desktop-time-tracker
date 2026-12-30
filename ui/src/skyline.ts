@@ -5,6 +5,8 @@ import { MINUTE, type Range } from "./time";
 const STEP = 5 * MINUTE;
 const STEPS_PER_PART = 12;
 const SMOOTHING = 5;
+const MOST_SEPARATE_HILLS = 12;
+const VALLEY = 0.3;
 const SHOULDER = 0.6;
 const TALLEST_FROM = 90 * MINUTE;
 
@@ -42,9 +44,15 @@ export interface Layer {
   heights: number[];
 }
 
-/** Turns days or months into layers, one per category. More active time is higher. */
+/**
+ * Turns days or months into layers, one per category. More active time is higher. The days of a
+ * week and the months of a year are separate hills.
+ */
 export function layersOfParts(parts: Part[], order: number[]): Layer[] {
   const top = Math.max(...parts.map(({ total }) => total), 1);
+  const areSeparate = parts.length <= MOST_SEPARATE_HILLS;
+  const bend = (step: number) =>
+    areSeparate ? VALLEY + (1 - VALLEY) * Math.sin(((step + 0.5) / STEPS_PER_PART) * Math.PI) : 1;
   return order.map((category, index) => {
     const below = new Set(order.slice(0, index + 1));
     const heights = parts.flatMap(({ categories }) => {
@@ -52,9 +60,9 @@ export function layersOfParts(parts: Part[], order: number[]): Layer[] {
         (sum, { id, total }) => sum + (below.has(id) ? total : 0),
         0,
       );
-      return Array.from({ length: STEPS_PER_PART }, () => height / top);
+      return Array.from({ length: STEPS_PER_PART }, (_, step) => (height / top) * bend(step));
     });
-    return { category, heights: smooth(heights, SMOOTHING) };
+    return { category, heights: smooth(heights, areSeparate ? 1 : SMOOTHING) };
   });
 }
 

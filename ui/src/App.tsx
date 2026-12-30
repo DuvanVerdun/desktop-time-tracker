@@ -1,13 +1,20 @@
 import { useState } from "react";
 import { getCategories, getStatus, setPaused, type Block, type SearchResult } from "./api";
 import { placeOf } from "./apps";
-import { Header } from "./Header";
 import { PausedReminder } from "./Pause";
 import { PeriodPicker } from "./PeriodPicker";
 import { readCalendar, saveCalendar } from "./calendar";
 import { SearchResults } from "./SearchResults";
 import { Settings } from "./Settings";
-import { dayRange, describePeriod, periodRange, type Period, type Range } from "./time";
+import { Sidebar } from "./Sidebar";
+import {
+  dayRange,
+  describePeriod,
+  periodOfLength,
+  periodRange,
+  type Period,
+  type Range,
+} from "./time";
 import { applyTheme, readTheme, type Theme } from "./theme";
 import { TimelineTab, type Focus } from "./TimelineTab";
 import { OverviewTab } from "./OverviewTab";
@@ -52,9 +59,9 @@ export function App() {
     setFocus({ start, end });
     openTab("Timeline");
   };
-  const openPart = ({ start }: Range) => {
+  const openPart = ({ start, end }: Range) => {
     showMoment(start >= today.start ? null : start);
-    setPeriod(period === "year" ? "month" : "day");
+    setPeriod(periodOfLength(end - start));
   };
   const change = (action: Promise<unknown>) => {
     action.then(
@@ -75,8 +82,8 @@ export function App() {
   const notice = problem ?? error;
 
   return (
-    <main>
-      <Header
+    <div className="shell">
+      <Sidebar
         tabs={TABS}
         tab={tab}
         onTab={(name) => {
@@ -88,82 +95,84 @@ export function App() {
         theme={theme}
         onTheme={changeTheme}
       />
-      {status?.paused && (
-        <PausedReminder
-          onResume={() => {
-            change(setPaused(false));
-          }}
-        />
-      )}
-      {notice && (
-        <p className="notice" role="alert">
-          {notice}
-        </p>
-      )}
-      {query ? (
-        <>
-          <h1>Search</h1>
-          {!error && (
-            <SearchResults
-              words={query}
-              today={today}
-              calendar={calendar}
-              categories={categories ?? []}
-              onOpen={openResult}
-            />
-          )}
-        </>
-      ) : (
-        <>
-          <header className="top">
-            <h1>{showsTime ? describePeriod(range, shownPeriod) : tab}</h1>
-            {showsTime && (
-              <PeriodPicker
-                range={range}
-                period={shownPeriod}
+      <main>
+        {status?.paused && (
+          <PausedReminder
+            onResume={() => {
+              change(setPaused(false));
+            }}
+          />
+        )}
+        {notice && (
+          <p className="notice" role="alert">
+            {notice}
+          </p>
+        )}
+        {query ? (
+          <>
+            <h1>Search</h1>
+            {!error && (
+              <SearchResults
+                words={query}
                 today={today}
                 calendar={calendar}
-                onMove={showMoment}
-                onPeriod={tab === "Timeline" ? null : setPeriod}
+                categories={categories ?? []}
+                onOpen={openResult}
               />
             )}
-          </header>
-          {!error && tab === "Overview" && (
-            <OverviewTab
-              calendar={calendar}
-              range={range}
-              period={period}
-              categories={categories ?? []}
-              onPart={openPart}
-              onBlock={openBlock}
-            />
-          )}
-          {!error && tab === "Timeline" && (
-            <TimelineTab
-              key={`${String(day.start)} ${String(focus?.start)}`}
-              day={day}
-              status={status}
-              categories={categories ?? []}
-              focus={focus}
-              onChange={change}
-            />
-          )}
-          {tab === "Settings" && status && (
-            <Settings
-              status={status}
-              theme={theme}
-              onTheme={changeTheme}
-              calendar={calendar}
-              onCalendar={(next) => {
-                saveCalendar(next);
-                setCalendar(next);
-                showMoment(null);
-              }}
-              onChange={change}
-            />
-          )}
-        </>
-      )}
-    </main>
+          </>
+        ) : (
+          <>
+            <header className="top">
+              <h1>{showsTime ? describePeriod(range, shownPeriod) : tab}</h1>
+              {showsTime && (
+                <PeriodPicker
+                  range={range}
+                  period={shownPeriod}
+                  today={today}
+                  calendar={calendar}
+                  onMove={showMoment}
+                  onPeriod={tab === "Timeline" ? null : setPeriod}
+                />
+              )}
+            </header>
+            {!error && tab === "Overview" && (
+              <OverviewTab
+                calendar={calendar}
+                range={range}
+                period={period}
+                categories={categories ?? []}
+                onPart={openPart}
+                onBlock={openBlock}
+              />
+            )}
+            {!error && tab === "Timeline" && (
+              <TimelineTab
+                key={`${String(day.start)} ${String(focus?.start)}`}
+                day={day}
+                status={status}
+                categories={categories ?? []}
+                focus={focus}
+                onChange={change}
+              />
+            )}
+            {tab === "Settings" && status && (
+              <Settings
+                status={status}
+                theme={theme}
+                onTheme={changeTheme}
+                calendar={calendar}
+                onCalendar={(next) => {
+                  saveCalendar(next);
+                  setCalendar(next);
+                  showMoment(null);
+                }}
+                onChange={change}
+              />
+            )}
+          </>
+        )}
+      </main>
+    </div>
   );
 }

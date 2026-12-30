@@ -2,6 +2,7 @@ import { useState } from "react";
 import { getCategories, getStatus, setPaused, type Block, type SearchResult } from "./api";
 import { placeOf } from "./apps";
 import type { Selection } from "./lanes";
+import { Header } from "./Header";
 import { PausedReminder } from "./Pause";
 import { PeriodPicker } from "./PeriodPicker";
 import { readCalendar, saveCalendar } from "./calendar";
@@ -70,39 +71,23 @@ export function App() {
 
   return (
     <main>
-      <nav className="top">
-        <div className="tabs" role="tablist">
-          {TABS.map((name) => (
-            <button
-              key={name}
-              role="tab"
-              aria-selected={tab === name}
-              onClick={() => {
-                setWords("");
-                openTab(name);
-              }}
-            >
-              {name}
-            </button>
-          ))}
-        </div>
-        <input
-          type="search"
-          aria-label="Search"
-          placeholder="Search"
-          value={words}
-          onChange={(event) => {
-            setWords(event.target.value);
+      <Header
+        tabs={TABS}
+        tab={tab}
+        onTab={(name) => {
+          setWords("");
+          openTab(name);
+        }}
+        words={words}
+        onWords={setWords}
+      />
+      {status?.paused && (
+        <PausedReminder
+          onResume={() => {
+            change(setPaused(false));
           }}
         />
-        {status?.paused && (
-          <PausedReminder
-            onResume={() => {
-              change(setPaused(false));
-            }}
-          />
-        )}
-      </nav>
+      )}
       {notice && (
         <p className="notice" role="alert">
           {notice}

@@ -17,7 +17,8 @@ interface Props {
   whole: number;
 }
 
-function formatShare(share: number): string {
+/** Writes a part of a whole like `12%`. */
+export function formatShare(share: number): string {
   return share < 0.01 ? "<1%" : `${String(Math.round(share * 100))}%`;
 }
 

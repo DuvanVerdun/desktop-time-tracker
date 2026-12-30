@@ -141,7 +141,7 @@ test("shows the time of each app", async () => {
   render(<App />);
   const row = await screen.findByRole("row", { name: /Editor/ });
   expect(row.textContent).toBe("Editor3h 0m75%");
-  expect(screen.getByRole("region", { name: "Totals" }).textContent).toContain("4h 0m of active");
+  expect(screen.getByRole("region", { name: "Totals" }).textContent).toContain("Active4h 0m");
 });
 
 test("shows the first apps and the rest as Other", async () => {
@@ -200,16 +200,16 @@ test("compares nothing if the period before was not tracked", async () => {
   await waitFor(() => {
     expect(calls.some((call) => call.includes("active-time"))).toBe(true);
   });
-  await screen.findByText("of active time");
+  await screen.findByText("Active");
   expect(screen.queryByText(/than|Same as/)).toBeNull();
 });
 
 test("remembers the chosen theme", () => {
   open("Settings");
-  return screen.findByRole("radio", { name: "Dark" }).then((dark) => {
-    fireEvent.click(dark);
-    expect(document.documentElement.style.colorScheme).toBe("dark");
-    expect(readTheme()).toBe("dark");
+  return screen.findByRole("radio", { name: "Light" }).then((light) => {
+    fireEvent.click(light);
+    expect(document.documentElement.style.colorScheme).toBe("light");
+    expect(readTheme()).toBe("light");
   });
 });
 
@@ -335,7 +335,7 @@ test("puts apps under a minute in Other, and hides Other under a minute", async 
 
 test("shows the time of each category", async () => {
   render(<App />);
-  expect((await screen.findByRole("row", { name: /Work/ })).textContent).toBe("Work3h 0m75%");
+  expect((await screen.findByRole("button", { name: /^Work/ })).textContent).toBe("Work3h 0m75%");
 });
 
 test("shows what belongs to a category and changes it", async () => {

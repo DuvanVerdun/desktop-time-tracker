@@ -7,6 +7,7 @@
 | choose or change a feature | [docs/product.md](docs/product.md) |
 | write or move code | [docs/architecture.md](docs/architecture.md) |
 | make or change a decision | [docs/decisions.md](docs/decisions.md) |
+| change how the page looks | [docs/design.md](docs/design.md) |
 | build, test, commit or merge | [docs/development.md](docs/development.md) |
 
 ## Code

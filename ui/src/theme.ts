@@ -6,10 +6,10 @@ export type Theme = (typeof THEMES)[number];
 
 const KEY = "theme";
 
-/** Returns the theme the user chose. */
+/** Returns the theme the user chose. This design starts dark. */
 export function readTheme(): Theme {
   const saved = localStorage.getItem(KEY);
-  return THEMES.find((theme) => theme === saved) ?? "system";
+  return THEMES.find((theme) => theme === saved) ?? "dark";
 }
 
 /** Shows a theme and remembers it in this browser. */

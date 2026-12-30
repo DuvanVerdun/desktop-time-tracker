@@ -74,6 +74,29 @@ export function toMarks(blocks: Block[], view: Range, smallest: number): Mark[] 
   return marks;
 }
 
+/**
+ * Joins active blocks of the same category into one mark, whatever the app.
+ * @param longestGap - Blocks further apart than this, in milliseconds, are not joined.
+ */
+export function toRuns(blocks: Block[], longestGap: number): Mark[] {
+  const runs: Mark[] = [];
+  for (const block of blocks) {
+    if (!block.window) continue;
+    const last = runs.at(-1);
+    if (
+      last &&
+      last.blocks[0]?.category === block.category &&
+      block.start - last.end <= longestGap
+    ) {
+      last.blocks.push(block);
+      last.end = block.end;
+    } else {
+      runs.push({ start: block.start, end: block.end, blocks: [block] });
+    }
+  }
+  return runs;
+}
+
 /** Adds up the time spent watching videos. */
 export function watchingTime(blocks: Block[]): number {
   return blocks.reduce((sum, block) => sum + (block.watching ? block.end - block.start : 0), 0);

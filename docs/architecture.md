@@ -71,7 +71,7 @@ The same rule can't be in two categories: adding it to one takes it from the oth
 
 ## Search
 
-A window is found if its app name, title and address together contain all the words, in any order and ignoring case. Labels are searched too. Results are grouped by title, and the 50 most recent are shown.
+A window is found if its app name, title and address together contain all the words, in any order and ignoring case. Labels are searched too. Results are grouped by title, and the 50 most recent are shown. Above them is the time of everything found: today, this week, this month and in total.
 
 ## Pause, excluded apps and title filters
 
@@ -79,7 +79,7 @@ All take effect with the next sample. A title filter is a word: a window is drop
 
 ## Totals
 
-Time away doesn't count, and watching does. Days start at midnight and weeks on Monday. The page shows the 10 most used apps and websites and adds up the rest as "Other". Those under a minute are never listed. Below are the 10 most used window titles.
+Time away doesn't count, and watching does. Days start at midnight and weeks on Monday, unless the user chooses another hour or Sunday. Months and years follow the same hour. The page shows the 10 most used apps and websites and adds up the rest as "Other". Those under a minute are never listed. Below are the 10 most used window titles.
 
 The trend compares the active time with the period before. While a period is not over, it is compared with the same part of the one before, such as yesterday until this time. If tracking started after that period did, nothing is compared.
 
@@ -129,7 +129,7 @@ The tray menu adds or removes the program in the current user's `Run` list in th
 | `PUT /api/entry-categories` | Choose the category of entries |
 | `PUT /api/away-label?from=&to=` | Label a time away |
 | `DELETE /api/entries?from=&to=` | Delete everything in a time range |
-| `GET /api/search?words=` | Search |
+| `GET /api/search?words=&since=` | Search, with the time found since each `since` |
 | `GET /api/export/csv` or `/json` | Everything as a file |
 | `GET /api/backups` | The names of the backups, and why the last one failed |
 | `POST /api/backups/<name>/restore` | Restore a backup |

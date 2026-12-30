@@ -1,3 +1,5 @@
+import { DEFAULT_CALENDAR } from "./calendar";
+
 /** Milliseconds in one minute. */
 export const MINUTE = 60_000;
 
@@ -11,11 +13,12 @@ export interface Range {
 }
 
 /** Returns the local day that contains a moment, moved by some days. */
-export function dayRange(moment: number, moveDays = 0): Range {
+export function dayRange(moment: number, moveDays = 0, { dayStart } = DEFAULT_CALENDAR): Range {
   const date = new Date(moment);
-  const midnight = (days: number) =>
-    new Date(date.getFullYear(), date.getMonth(), date.getDate() + days).getTime();
-  return { start: midnight(moveDays), end: midnight(moveDays + 1) };
+  const today = date.getDate() - (date.getHours() < dayStart ? 1 : 0);
+  const startOf = (days: number) =>
+    new Date(date.getFullYear(), date.getMonth(), today + days, dayStart).getTime();
+  return { start: startOf(moveDays), end: startOf(moveDays + 1) };
 }
 
 /** The lengths of time that totals can be shown for. */
@@ -25,21 +28,33 @@ export const PERIODS = ["day", "week", "month", "year"] as const;
 export type Period = (typeof PERIODS)[number];
 
 /** Returns the local day, week, month or year that contains a moment, moved by some of them. */
-export function periodRange(moment: number, period: Period, move = 0): Range {
-  const date = new Date(moment);
+export function periodRange(
+  moment: number,
+  period: Period,
+  move = 0,
+  calendar = DEFAULT_CALENDAR,
+): Range {
+  const { dayStart, weekStart } = calendar;
+  const day = new Date(dayRange(moment, 0, calendar).start);
+  const startOf = (year: number, month: number) => new Date(year, month, 1, dayStart).getTime();
   if (period === "year") {
-    const first = (years: number) => new Date(date.getFullYear() + years, 0, 1).getTime();
-    return { start: first(move), end: first(move + 1) };
+    const year = day.getFullYear() + move;
+    return { start: startOf(year, 0), end: startOf(year + 1, 0) };
   }
   if (period === "month") {
-    const first = (months: number) =>
-      new Date(date.getFullYear(), date.getMonth() + months, 1).getTime();
-    return { start: first(move), end: first(move + 1) };
+    const month = day.getMonth() + move;
+    return {
+      start: startOf(day.getFullYear(), month),
+      end: startOf(day.getFullYear(), month + 1),
+    };
   }
-  if (period === "day") return dayRange(moment, move);
-  const daysSinceMonday = (date.getDay() + 6) % 7;
-  const monday = move * 7 - daysSinceMonday;
-  return { start: dayRange(moment, monday).start, end: dayRange(moment, monday + 6).end };
+  if (period === "day") return dayRange(moment, move, calendar);
+  const daysSinceStart = weekStart === "sunday" ? day.getDay() : (day.getDay() + 6) % 7;
+  const first = move * 7 - daysSinceStart;
+  return {
+    start: dayRange(moment, first, calendar).start,
+    end: dayRange(moment, first + 6, calendar).end,
+  };
 }
 
 function isPastYear(moment: number): boolean {
@@ -63,7 +78,8 @@ export function describePeriod({ start, end }: Range, period: Period): string {
   if (period === "day") {
     return writeDate(start, { weekday: "long", month: "long", day: "numeric" }, isPastYear(start));
   }
-  const last = new Date(end - 1);
+  const last = new Date(end);
+  last.setDate(last.getDate() - 1);
   const first = new Date(start);
   const isSameYear = first.getFullYear() === last.getFullYear();
   const withYear = isPastYear(start);
@@ -72,7 +88,7 @@ export function describePeriod({ start, end }: Range, period: Period): string {
   const year = withYear ? `, ${String(last.getFullYear())}` : "";
   const to = isSameMonth
     ? String(last.getDate())
-    : writeDate(end - 1, { month: "short", day: "numeric" }, false);
+    : writeDate(last.getTime(), { month: "short", day: "numeric" }, false);
   return `${from} – ${to}${year}`;
 }
 
@@ -83,10 +99,10 @@ export function toDateInput(moment: number): string {
   return `${String(date.getFullYear())}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
 }
 
-/** Reads the value of a date input as the start of that local day, or null if it is empty. */
+/** Reads the value of a date input as noon of that local day, or null if it is empty. */
 export function fromDateInput(value: string): number | null {
   const [year, month, day] = value.split("-").map(Number);
-  return year && month && day ? new Date(year, month - 1, day).getTime() : null;
+  return year && month && day ? new Date(year, month - 1, day, 12).getTime() : null;
 }
 
 /** Writes a local time like `09:05`, with seconds if asked. */
@@ -106,13 +122,16 @@ export function formatMoment(moment: number): string {
 
 /**
  * Reads a local time like `09:05:30` of a day, or returns null if it is not complete.
- * @param isEnd - Midnight means the end of the day, not its start.
+ * @param isEnd - The time when the day starts means its end.
  */
 export function readTime(day: Range, text: string, isEnd = false): number | null {
   const [hours, minutes, seconds = 0] = text.split(":").map(Number);
   if (text === "" || hours === undefined || minutes === undefined) return null;
-  if (isEnd && hours + minutes + seconds === 0) return day.end;
-  return new Date(day.start).setHours(hours, minutes, seconds);
+  const date = new Date(day.start);
+  date.setHours(hours, minutes, seconds);
+  if (isEnd && date.getTime() === day.start) return day.end;
+  if (date.getTime() < day.start) date.setDate(date.getDate() + 1);
+  return date.getTime();
 }
 
 /** Writes a duration like `1h 5m`, `5m 10s` or `10s`. */

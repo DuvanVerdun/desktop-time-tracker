@@ -1,17 +1,35 @@
 import { useCallback } from "react";
 import { search, type SearchResult } from "./api";
 import { placeColor, placeName, placeOf } from "./apps";
-import { formatDuration, formatMoment } from "./time";
+import type { Calendar } from "./calendar";
+import { formatDuration, formatMoment, periodRange, type Period, type Range } from "./time";
 import { useLive } from "./useLive";
+
+const PERIODS_SHOWN: { name: string; period: Period | null }[] = [
+  { name: "Today", period: "day" },
+  { name: "This week", period: "week" },
+  { name: "This month", period: "month" },
+  { name: "All time", period: null },
+];
 
 interface Props {
   words: string;
+  today: Range;
+  calendar: Calendar;
   onOpen: (result: SearchResult) => void;
 }
 
-/** What the search found, most recent first. */
-export function SearchResults({ words, onOpen }: Props) {
-  const { data, error } = useLive(useCallback(() => search(words), [words]));
+/** How much time the search found, and in what, most recent first. */
+export function SearchResults({ words, today, calendar, onOpen }: Props) {
+  const { start } = today;
+  const { data, error } = useLive(
+    useCallback(() => {
+      const since = PERIODS_SHOWN.map(({ period }) =>
+        period ? periodRange(start, period, 0, calendar).start : 0,
+      );
+      return search(words, since);
+    }, [words, start, calendar]),
+  );
   if (error) {
     return (
       <p className="notice" role="alert">
@@ -24,6 +42,14 @@ export function SearchResults({ words, onOpen }: Props) {
   const hidden = data.found - data.results.length;
   return (
     <section className="card" aria-label="Search results">
+      <dl className="totals">
+        {PERIODS_SHOWN.map(({ name }, index) => (
+          <div key={name}>
+            <dt className="when">{name}</dt>
+            <dd>{formatDuration(data.totals[index] ?? 0)}</dd>
+          </div>
+        ))}
+      </dl>
       <ul className="results">
         {data.results.map((result) => {
           const { window, label, total, start } = result;

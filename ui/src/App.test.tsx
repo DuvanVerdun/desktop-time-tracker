@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Category, Totals, Block, Status } from "./api";
 import { App } from "./App";
+import { readCalendar } from "./calendar";
 import { readTheme } from "./theme";
 import { dayRange, HOUR, periodRange } from "./time";
 
@@ -38,6 +39,7 @@ function answer(path: string, options?: RequestInit): unknown {
   if (path.startsWith("/api/search"))
     return {
       found: 60,
+      totals: [HOUR, 2 * HOUR, 3 * HOUR, 40 * HOUR],
       results: [
         {
           window: blocks[0]?.window,
@@ -368,6 +370,25 @@ test("shows what belongs to a category and changes it", async () => {
   expect(bodies).toContain(JSON.stringify({ value: "example.com" }));
 });
 
+test("changes when days and weeks start", async () => {
+  open("Settings");
+  fireEvent.change(await screen.findByRole("combobox", { name: "Day starts at" }), {
+    target: { value: "4" },
+  });
+  fireEvent.change(screen.getByRole("combobox", { name: "Week starts on" }), {
+    target: { value: "sunday" },
+  });
+  fireEvent.click(screen.getByRole("tab", { name: "Overview" }));
+  fireEvent.click(screen.getByRole("button", { name: "Week" }));
+
+  const calendar = { dayStart: 4, weekStart: "sunday" } as const;
+  expect(readCalendar()).toEqual(calendar);
+  const { start, end } = periodRange(Date.now(), "week", 0, calendar);
+  await waitFor(() => {
+    expect(calls).toContain(`GET /api/totals?from=${String(start)}&to=${String(end)}`);
+  });
+});
+
 test("remembers the open section in the address", async () => {
   window.location.hash = "#settings/privacy";
   render(<App />);
@@ -426,7 +447,12 @@ test("searches and opens a result in the timeline", async () => {
   render(<App />);
   fireEvent.change(screen.getByRole("searchbox"), { target: { value: "note" } });
   await screen.findByRole("button", { name: /Lunch/ });
-  expect(calls).toContain("GET /api/search?words=note");
+  const starts = (["day", "week", "month"] as const).map((name) => periodRange(today, name).start);
+  const since = [...starts, 0].map((start) => `&since=${String(start)}`).join("");
+  expect(calls).toContain(`GET /api/search?words=note${since}`);
+  expect(screen.getByRole("region", { name: "Search results" }).textContent).toContain(
+    "Today1h 0mThis week2h 0mThis month3h 0mAll time40h 0m",
+  );
   expect(screen.getByRole("region", { name: "Search results" }).textContent).toContain("58 older");
 
   fireEvent.click(screen.getByRole("button", { name: /notes/ }));

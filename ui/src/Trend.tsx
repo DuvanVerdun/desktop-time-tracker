@@ -1,5 +1,6 @@
 import { useCallback } from "react";
 import { getActiveTime } from "./api";
+import type { Calendar } from "./calendar";
 import { formatDuration, MINUTE, periodRange, type Period, type Range } from "./time";
 import { useLive } from "./useLive";
 
@@ -13,6 +14,7 @@ const SO_FAR: Record<Period, string> = {
 interface Props {
   range: Range;
   period: Period;
+  calendar: Calendar;
   /** The active time in the range. */
   active: number;
 }
@@ -21,16 +23,16 @@ interface Props {
  * Tells if there was more or less active time than in the period before. A period that is not
  * over is compared with the same part of the one before.
  */
-export function Trend({ range, period, active }: Props) {
+export function Trend({ range, period, calendar, active }: Props) {
   const { start, end } = range;
   const { data: before } = useLive(
     useCallback(async () => {
-      const previous = periodRange(start, period, -1);
+      const previous = periodRange(start, period, -1, calendar);
       const now = Date.now();
       const samePart = previous.start + now - start;
       const { total } = await getActiveTime(previous.start, Math.min(previous.end, samePart));
       return { total, isOver: end <= now };
-    }, [start, end, period]),
+    }, [start, end, period, calendar]),
   );
   if (before === null || before.total === null) return null;
   const difference = active - before.total;

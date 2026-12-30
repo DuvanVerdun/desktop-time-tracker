@@ -603,3 +603,16 @@ summary {
 .category .chips {
   margin: 0;
 }
+
+.totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 40px;
+  margin: 0 0 12px;
+}
+
+.totals dd {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+}

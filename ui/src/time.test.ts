@@ -34,7 +34,7 @@ describe("days", () => {
 
   test("survive a trip through a date input", () => {
     expect(toDateInput(noon)).toBe("2026-01-31");
-    expect(fromDateInput("2026-01-31")).toBe(dayRange(noon).start);
+    expect(fromDateInput("2026-01-31")).toBe(noon);
     expect(fromDateInput("")).toBeNull();
   });
 });
@@ -101,4 +101,24 @@ test("shows the year only for past years", () => {
 
   vi.setSystemTime(new Date(2025, 11, 30));
   expect(describePeriod(week, "week")).toBe("Dec 29 – Jan 4");
+});
+
+test("days can start later, so the night belongs to the day before", () => {
+  const calendar = { dayStart: 4, weekStart: "sunday" } as const;
+  const night = new Date(2026, 1, 1, 2).getTime();
+  const day = dayRange(night, 0, calendar);
+  expect(day).toEqual({
+    start: new Date(2026, 0, 31, 4).getTime(),
+    end: new Date(2026, 1, 1, 4).getTime(),
+  });
+  expect(describePeriod(day, "day")).toBe("Saturday, January 31");
+  expect(describePeriod(periodRange(night, "month", 0, calendar), "month")).toBe("January 2026");
+  const week = periodRange(night, "week", 0, calendar);
+  expect(describePeriod(week, "week")).toBe("Jan 25 – 31");
+  expect(week.end).toBe(day.end);
+
+  expect(readTime(day, "02:00")).toBe(night);
+  expect(readTime(day, "12:00")).toBe(noon);
+  expect(readTime(day, "04:00")).toBe(day.start);
+  expect(readTime(day, "04:00", true)).toBe(day.end);
 });

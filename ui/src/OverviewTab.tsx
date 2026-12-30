@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { getTotals, type Category, type PlaceTotal } from "./api";
 import { placeColor, placeName, placeOf } from "./apps";
 import { Bars, type Bar } from "./Bars";
+import type { Calendar } from "./calendar";
 import { categoryColor, categoryName } from "./categories";
 import { formatDuration, MINUTE, type Period, type Range } from "./time";
 import { Trend } from "./Trend";
@@ -12,6 +13,7 @@ const PLACES_SHOWN = 10;
 interface Props {
   range: Range;
   period: Period;
+  calendar: Calendar;
   categories: Category[];
 }
 
@@ -25,7 +27,7 @@ function toBar(place: PlaceTotal): Bar {
 }
 
 /** The tab that shows where the time went. */
-export function OverviewTab({ range, period, categories }: Props) {
+export function OverviewTab({ range, period, calendar, categories }: Props) {
   const { start, end } = range;
   const { data, error } = useLive(useCallback(() => getTotals(start, end), [start, end]));
   const [showAll, setShowAll] = useState(false);
@@ -60,7 +62,7 @@ export function OverviewTab({ range, period, categories }: Props) {
     <section className="card" aria-label="Totals">
       <p className="hero">
         <strong>{formatDuration(active)}</strong> <span className="when">of active time</span>{" "}
-        <Trend range={range} period={period} active={active} />
+        <Trend calendar={calendar} range={range} period={period} active={active} />
       </p>
       <Bars
         title="Categories"

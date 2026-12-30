@@ -22,7 +22,7 @@ Developers, freelancers and knowledge workers who want an honest, automatic reco
 
 ## Plan
 
-Steps 1 to 8 are done. Anything in a later step is out of scope until we reach it.
+Steps 1 to 9 are done. Anything in a later step is out of scope until we reach it.
 
 1. **Setup:** docs, repository, build, then automatic checks.
 2. **First version, "where did my time go":**
@@ -35,10 +35,11 @@ Steps 1 to 8 are done. Anything in a later step is out of scope until we reach i
 6. **Editing and search (0.6.0):** fix entries, delete time, label time away, and find anything with simple words.
 7. **Export and backup (0.7.0):** CSV and JSON files, daily backups and restore.
 8. **Titles, year and trend (0.9.0):** the most used window titles, a year at a time, and a comparison with the period before.
-9. **AI summaries, "what did I do":** written automatically from activity and screenshots, with an off switch and a redo button.
-10. **More from ActivityWatch:** the remaining useful extras.
-11. **Native app:** the finished browser design, rebuilt for Windows.
-12. **Release:** installer, code signing, license, and support for more PCs.
+9. **Simpler settings and search totals (0.10.0 and 0.11.0):** settings in sections, simpler categories, a chosen start for days and weeks, and the total time of a search.
+10. **AI summaries, "what did I do":** written automatically from activity and screenshots, with an off switch and a redo button.
+11. **More from ActivityWatch:** the remaining useful extras.
+12. **Native app:** the finished browser design, rebuilt for Windows.
+13. **Release:** installer, code signing, license, and support for more PCs.
 
 **Out of scope:** custom queries, experimental charts, sync, Mac, Linux and Android.
 

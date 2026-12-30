@@ -4,6 +4,8 @@ Newest first. To change a decision, add a new entry and mark the old one "Replac
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-30 | The start of days and weeks is saved in the browser, like the theme | Only the page uses it, and what is recorded does not depend on it |
+| 2026-12-30 | Search shows totals, instead of a separate screen for reports | One place to ask "how long did I spend on this?" |
 | 2026-12-30 | One box adds anything to a category | Nobody should have to learn what a rule is. Trade-off: a new app counts as a word of titles until it was recorded |
 | 2026-12-30 | Pause is in Settings, with a reminder on every tab while paused | A cleaner top bar, without forgetting that nothing is recorded. The tray menu still pauses in two clicks |
 | 2026-12-30 | "Overview" instead of "Daily Totals" | It also shows weeks and months, and leaves room for charts |

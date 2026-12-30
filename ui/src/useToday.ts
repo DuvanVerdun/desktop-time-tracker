@@ -1,17 +1,17 @@
 import { useEffect, useState } from "react";
+import type { Calendar } from "./calendar";
 import { dayRange, MINUTE, type Range } from "./time";
 
-/** Returns the current local day, and changes it after midnight. */
-export function useToday(): Range {
-  const [today, setToday] = useState(() => dayRange(Date.now()));
+/** Returns the current local day, and changes it when the next one starts. */
+export function useToday(calendar: Calendar): Range {
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const timer = setInterval(() => {
-      const now = dayRange(Date.now());
-      setToday((shown) => (shown.start === now.start ? shown : now));
+      setNow(Date.now());
     }, MINUTE);
     return () => {
       clearInterval(timer);
     };
   }, []);
-  return today;
+  return dayRange(now, 0, calendar);
 }

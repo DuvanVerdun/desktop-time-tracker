@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Block } from "./api";
-import { titleTimes, toLanes, toMarks } from "./lanes";
+import { titleTimes, toLanes, toMarks, toRuns } from "./lanes";
 
 const block = (start: number, end: number, app: string | null, title = ""): Block => ({
   start,
@@ -61,5 +61,24 @@ test("titleTimes adds up repeated titles", () => {
   ).toEqual([
     { title: "y", total: 15 },
     { title: "x", total: 10 },
+  ]);
+});
+
+test("runs join apps of one category, but not across time away or another category", () => {
+  const learning = { ...block(60, 70, "c.exe"), category: 2 };
+  const runs = toRuns(
+    [
+      block(0, 10, "a.exe"),
+      block(10, 20, "b.exe"),
+      block(20, 50, null),
+      block(50, 60, "a.exe"),
+      learning,
+    ],
+    5,
+  );
+  expect(runs.map(({ start, end }) => [start, end])).toEqual([
+    [0, 20],
+    [50, 60],
+    [60, 70],
   ]);
 });

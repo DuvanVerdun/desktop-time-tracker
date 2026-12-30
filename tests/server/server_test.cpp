@@ -68,8 +68,20 @@ TEST_F(ServerTest, GivesTheTotalsWithoutTimeAway) {
     EXPECT_EQ(body_of(client.Get("/api/totals?from=0&to=200")), json::parse(R"({"places": [
         {"app": "b.exe", "name": "B", "website": "", "total": 100},
         {"app": "code.exe", "name": "VS Code", "website": "", "total": 60}
+    ], "titles": [
+        {"app": "code.exe", "name": "VS Code", "website": "", "total": 60, "title": "a"}
     ], "categories": [{"id": 0, "total": 100}, {"id": 1, "total": 60}]})"));
     EXPECT_EQ(status_of(client.Get("/api/totals?from=2&to=1")), 400);
+}
+
+TEST_F(ServerTest, GivesTheActiveTimeSinceTrackingStarted) {
+    EXPECT_EQ(body_of(client.Get("/api/active-time?from=0&to=50")).at("total"), nullptr);
+    database.add_window({.range = range(10, 100), .window = {.app = "a.exe", .title = ""}});
+    database.add_afk(range(30, 40));
+
+    EXPECT_EQ(body_of(client.Get("/api/active-time?from=0&to=50")).at("total"), nullptr);
+    EXPECT_EQ(body_of(client.Get("/api/active-time?from=10&to=50")).at("total"), 30);
+    EXPECT_EQ(status_of(client.Get("/api/active-time?from=10")), 400);
 }
 
 TEST_F(ServerTest, SaysWhenActivityWatchIsNotRunning) {

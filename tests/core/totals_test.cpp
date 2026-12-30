@@ -13,6 +13,12 @@ Block block(int start, int end, const char* app, bool watching = false, const ch
             .watching = watching};
 }
 
+Block titled(int start, int end, const char* app, const char* title) {
+    Block result = block(start, end, app);
+    result.window = Window{.app = app, .title = title};
+    return result;
+}
+
 TEST(TotalsTest, AddsUpEachPlaceLongestFirst) {
     Block away = block(30, 1000, "");
     away.window.reset();
@@ -36,6 +42,25 @@ TEST(TotalsTest, SplitsABrowserByWebsite) {
               (std::vector<PlaceTotal>{
                   {.app = "chrome.exe", .website = "", .total = milliseconds{10}},
                   {.app = "chrome.exe", .website = "news.com", .total = milliseconds{6}}}));
+}
+
+TEST(TotalsTest, AddsUpEachTitleOfAPlace) {
+    const std::vector<Block> blocks{titled(0, 10, "a.exe", "Notes"),
+                                    titled(10, 30, "b.exe", "Notes"),
+                                    titled(30, 45, "a.exe", "Notes"), titled(45, 50, "a.exe", "")};
+
+    EXPECT_EQ(
+        total_per_title(blocks),
+        (std::vector<TitleTotal>{
+            {.place = {.app = "a.exe", .website = "", .total = milliseconds{25}}, .title = "Notes"},
+            {.place = {.app = "b.exe", .website = "", .total = milliseconds{20}},
+             .title = "Notes"}}));
+}
+
+TEST(TotalsTest, AddsUpTheActiveTime) {
+    Block away = block(30, 1000, "");
+    away.window.reset();
+    EXPECT_EQ(total_active(std::vector<Block>{block(0, 30, "a.exe"), away}), milliseconds{30});
 }
 
 TEST(TotalsTest, AddsUpEachCategory) {

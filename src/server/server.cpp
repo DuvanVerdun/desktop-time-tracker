@@ -37,6 +37,7 @@ constexpr const char* kPagePath = "/api/page";
 
 constexpr core::TimeRange kAllTime{.start = core::TimePoint::min(), .end = core::TimePoint::max()};
 constexpr int kResultsShown = 50;
+constexpr int kTitlesShown = 10;
 constexpr std::chrono::days kImportedDays{30};
 
 std::int64_t to_ms(core::TimePoint time) { return time.time_since_epoch().count(); }
@@ -108,6 +109,13 @@ json to_json(const std::optional<core::Window>& window) {
             {"title", window->title},
             {"address", window->address},
             {"website", core::website_of(window->address)}};
+}
+
+json to_json(const core::PlaceTotal& total) {
+    return {{"app", total.app},
+            {"name", core::app_name(total.app)},
+            {"website", total.website},
+            {"total", total.total.count()}};
 }
 
 json to_json(const core::Block& block) {
@@ -251,6 +259,9 @@ class Server::Implementation {
         });
         http_.Get("/api/totals",
                   [this](const auto& request, auto& response) { give_totals(request, response); });
+        http_.Get("/api/active-time", [this](const auto& request, auto& response) {
+            give_active_time(request, response);
+        });
         http_.Post("/api/import-activitywatch",
                    [this](const auto&, auto& response) { import_activitywatch(response); });
         http_.Get("/api/status", [this](const auto&, auto& response) { give_status(response); });
@@ -387,12 +398,29 @@ class Server::Implementation {
         }
         json places = json::array();
         for (const core::PlaceTotal& total : core::total_per_place(blocks)) {
-            places.push_back({{"app", total.app},
-                              {"name", core::app_name(total.app)},
-                              {"website", total.website},
-                              {"total", total.total.count()}});
+            places.push_back(to_json(total));
         }
-        reply(response, {{"places", std::move(places)}, {"categories", std::move(categories)}});
+        json titles = json::array();
+        for (const core::TitleTotal& total :
+             std::views::take(core::total_per_title(blocks), kTitlesShown)) {
+            titles.push_back(to_json(total.place));
+            titles.back().emplace("title", total.title);
+        }
+        reply(response, {{"places", std::move(places)},
+                         {"titles", std::move(titles)},
+                         {"categories", std::move(categories)}});
+    }
+
+    /// Gives the active time of a range, or null if tracking had not started when it began.
+    void give_active_time(const httplib::Request& request, httplib::Response& response) const {
+        const auto range = read_range(request, response);
+        if (!range) {
+            return;
+        }
+        const auto first = database_->first_entry();
+        const bool is_known = first && *first <= range->start;
+        const auto total = core::total_active(read_blocks(*range));
+        reply(response, {{"total", is_known ? json(total.count()) : json(nullptr)}});
     }
 
     void import_activitywatch(httplib::Response& response) {

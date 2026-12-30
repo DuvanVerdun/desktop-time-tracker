@@ -134,11 +134,12 @@ export function readTime(day: Range, text: string, isEnd = false): number | null
   return date.getTime();
 }
 
-/** Writes a duration like `1h 5m`, `25m`, `5m 10s` or `10s`. */
+/** Writes a duration like `120h`, `1h 5m`, `25m`, `5m 10s` or `10s`. */
 export function formatDuration(ms: number): string {
   const seconds = Math.round(ms / 1000);
   const hours = Math.floor(seconds / 3600);
   const minutes = Math.floor((seconds % 3600) / 60);
+  if (hours >= 100) return `${String(hours)}h`;
   if (hours > 0) return `${String(hours)}h ${String(minutes)}m`;
   if (minutes >= 10) return `${String(minutes)}m`;
   if (minutes > 0) return `${String(minutes)}m ${String(seconds % 60)}s`;

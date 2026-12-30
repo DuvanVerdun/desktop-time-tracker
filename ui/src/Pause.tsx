@@ -7,7 +7,7 @@ interface Props {
 export function PauseTracking({ paused, onChange }: Props) {
   return (
     <section className="card">
-      <h2>Tracking</h2>
+      <h2>Pause</h2>
       <p>
         {paused
           ? "Tracking is paused. Nothing is being recorded."

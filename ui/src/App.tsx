@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { getCategories, getStatus, setPaused, type SearchResult } from "./api";
 import { placeOf } from "./apps";
-import { CategoriesTab } from "./CategoriesTab";
 import type { Selection } from "./lanes";
 import { PausedReminder } from "./Pause";
 import { PeriodPicker } from "./PeriodPicker";
@@ -12,13 +11,15 @@ import { TimelineTab } from "./TimelineTab";
 import { OverviewTab } from "./OverviewTab";
 import { useDebounced } from "./useDebounced";
 import { describeProblem, useLive } from "./useLive";
-import { TABS, useTab } from "./useTab";
+import { useHashPart } from "./useHashPart";
 import { useToday } from "./useToday";
+
+const TABS = ["Overview", "Timeline", "Settings"] as const;
 
 /** The whole page. */
 export function App() {
   const today = useToday();
-  const [tab, openTab] = useTab();
+  const [tab, openTab] = useHashPart(TABS, 0);
   const [moment, setMoment] = useState<number | null>(null);
   const [period, setPeriod] = useState<Period>("day");
   const { data: status, error, reload } = useLive(getStatus);
@@ -128,9 +129,6 @@ export function App() {
               focus={focus}
               onChange={change}
             />
-          )}
-          {tab === "Categories" && categories && (
-            <CategoriesTab categories={categories} onChange={change} />
           )}
           {tab === "Settings" && status && <Settings status={status} onChange={change} />}
         </>

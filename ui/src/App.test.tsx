@@ -144,21 +144,21 @@ test("shows the time of each app", async () => {
   expect(screen.getByRole("region", { name: "Totals" }).textContent).toContain("4h 0m of active");
 });
 
-test("shows ten apps and the rest as Other", async () => {
-  totals = Array.from({ length: 12 }, (_, index) => ({
+test("shows the first apps and the rest as Other", async () => {
+  totals = Array.from({ length: 9 }, (_, index) => ({
     app: `${String(index)}.exe`,
     name: `App ${String(index)}`,
     website: "",
     total: HOUR,
   }));
   render(<App />);
-  expect((await screen.findAllByRole("row", { name: /Other/ })).at(-1)?.textContent).toBe(
-    "Other2h 0m17%",
-  );
-  expect(screen.getAllByRole("row")).toHaveLength(14);
+  const table = await screen.findByRole("table", { name: "Apps and websites" });
+  const rows = () => within(table).getAllByRole("row");
+  expect(rows()).toHaveLength(8);
+  expect(rows().at(-1)?.textContent).toBe("Other2h 0m22%");
 
-  fireEvent.click(screen.getByRole("button", { name: "Show all 12" }));
-  expect(screen.getAllByRole("row")).toHaveLength(15);
+  fireEvent.click(screen.getByRole("button", { name: "Show all 9" }));
+  expect(rows()).toHaveLength(9);
 });
 
 test("shows the totals of a week, a month and a year", async () => {
@@ -174,6 +174,7 @@ test("shows the totals of a week, a month and a year", async () => {
 
 test("lists the most used titles of a minute or more", async () => {
   render(<App />);
+  fireEvent.click(await screen.findByRole("button", { name: "Titles" }));
   const table = await screen.findByRole("table", { name: "Window titles" });
   expect(
     within(table)

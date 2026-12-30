@@ -1,7 +1,8 @@
 import { useCallback } from "react";
-import { search, type SearchResult } from "./api";
-import { placeColor, placeName, placeOf } from "./apps";
+import { search, type Category, type SearchResult } from "./api";
+import { placeName } from "./apps";
 import type { Calendar } from "./calendar";
+import { categoryColor, findCategory } from "./categories";
 import { formatDuration, formatMoment, periodRange, type Period, type Range } from "./time";
 import { useLive } from "./useLive";
 
@@ -16,11 +17,12 @@ interface Props {
   words: string;
   today: Range;
   calendar: Calendar;
+  categories: Category[];
   onOpen: (result: SearchResult) => void;
 }
 
 /** How much time the search found, and in what, most recent first. */
-export function SearchResults({ words, today, calendar, onOpen }: Props) {
+export function SearchResults({ words, today, calendar, categories, onOpen }: Props) {
   const { start } = today;
   const { data, error } = useLive(
     useCallback(() => {
@@ -63,7 +65,7 @@ export function SearchResults({ words, today, calendar, onOpen }: Props) {
               >
                 <span
                   className="swatch"
-                  style={{ background: placeColor(window && placeOf(window)) }}
+                  style={{ background: categoryColor(window && findCategory(categories, window)) }}
                 />
                 <span className="found">{(window ? window.title : label) || "No title"}</span>
                 <span className="when">{name}</span>

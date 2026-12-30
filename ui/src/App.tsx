@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { getCategories, getStatus, setPaused, type SearchResult } from "./api";
+import { getCategories, getStatus, setPaused, type Block, type SearchResult } from "./api";
 import { placeOf } from "./apps";
 import type { Selection } from "./lanes";
 import { PausedReminder } from "./Pause";
@@ -7,7 +7,7 @@ import { PeriodPicker } from "./PeriodPicker";
 import { readCalendar, saveCalendar } from "./calendar";
 import { SearchResults } from "./SearchResults";
 import { Settings } from "./Settings";
-import { dayRange, describePeriod, periodRange, type Period } from "./time";
+import { dayRange, describePeriod, periodRange, type Period, type Range } from "./time";
 import { TimelineTab } from "./TimelineTab";
 import { OverviewTab } from "./OverviewTab";
 import { useDebounced } from "./useDebounced";
@@ -41,6 +41,14 @@ export function App() {
     setFocus({ place: window && placeOf(window), start, end });
     setWords("");
     openTab("Timeline");
+  };
+  const openBlock = ({ window, start, end }: Block) => {
+    setFocus({ place: window && placeOf(window), start, end });
+    openTab("Timeline");
+  };
+  const openPart = ({ start }: Range) => {
+    showMoment(start >= today.start ? null : start);
+    setPeriod(period === "year" ? "month" : "day");
   };
   const change = (action: Promise<unknown>) => {
     action.then(
@@ -104,7 +112,13 @@ export function App() {
         <>
           <h1>Search</h1>
           {!error && (
-            <SearchResults words={query} today={today} calendar={calendar} onOpen={openResult} />
+            <SearchResults
+              words={query}
+              today={today}
+              calendar={calendar}
+              categories={categories ?? []}
+              onOpen={openResult}
+            />
           )}
         </>
       ) : (
@@ -128,6 +142,8 @@ export function App() {
               range={range}
               period={period}
               categories={categories ?? []}
+              onPart={openPart}
+              onBlock={openBlock}
             />
           )}
           {!error && tab === "Timeline" && (

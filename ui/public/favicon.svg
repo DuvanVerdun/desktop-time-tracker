@@ -1,7 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <linearGradient id="sky" x2=".5" y2="1">
-    <stop stop-color="#8fa4ff" />
-    <stop offset=".45" stop-color="#ffa98a" />
+    <stop stop-color="#7f97ff" />
+    <stop offset=".3" stop-color="#d3a5f0" />
+    <stop offset=".58" stop-color="#ffa488" />
     <stop offset="1" stop-color="#ff5a2e" />
   </linearGradient>
   <rect width="64" height="64" rx="15" fill="url(#sky)" />

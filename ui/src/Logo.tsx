@@ -4,11 +4,12 @@ import { useId } from "react";
 export function Logo() {
   const id = useId();
   return (
-    <span className="logo" role="img" aria-label="Vestige">
+    <span className="logo" role="img" aria-label="ScreenDay">
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <linearGradient id={id} x2=".5" y2="1">
-          <stop stopColor="#8fa4ff" />
-          <stop offset=".45" stopColor="#ffa98a" />
+          <stop stopColor="#7f97ff" />
+          <stop offset=".3" stopColor="#d3a5f0" />
+          <stop offset=".58" stopColor="#ffa488" />
           <stop offset="1" stopColor="#ff5a2e" />
         </linearGradient>
         <rect width="64" height="64" rx="15" fill={`url(#${id})`} />
@@ -18,7 +19,7 @@ export function Logo() {
           <rect x="25.5" y="47" width="13" height="4" rx="2" opacity=".5" />
         </g>
       </svg>
-      Vestige
+      ScreenDay
     </span>
   );
 }

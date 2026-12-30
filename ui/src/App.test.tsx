@@ -64,6 +64,7 @@ function answer(path: string, options?: RequestInit): unknown {
 }
 
 beforeEach(() => {
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
   calls = [];
   before = null;
   bodies = [];
@@ -157,7 +158,7 @@ test("shows the first apps and the rest as Other", async () => {
     total: HOUR,
   }));
   render(<App />);
-  const table = await screen.findByRole("table", { name: "Apps and websites" });
+  const table = await screen.findByRole("table", { name: "Apps" });
   const rows = () => within(table).getAllByRole("row");
   expect(rows()).toHaveLength(8);
   expect(rows().at(-1)?.textContent).toBe("Other2h 0m22%");
@@ -180,12 +181,39 @@ test("shows the totals of a week, a month and a year", async () => {
 test("lists the most used titles of a minute or more", async () => {
   render(<App />);
   fireEvent.click(await screen.findByRole("button", { name: "Titles" }));
-  const table = await screen.findByRole("table", { name: "Window titles" });
+  const table = await screen.findByRole("table", { name: "Titles" });
   expect(
     within(table)
       .getAllByRole("row")
       .map((row) => row.textContent),
   ).toEqual(["notes2h 0m50%"]);
+});
+
+test("lists websites apart from apps", async () => {
+  totals = [
+    ...totals,
+    { app: "browser.exe", name: "Browser", website: "news.example.com", total: 2 * HOUR },
+  ];
+  render(<App />);
+  expect((await screen.findByRole("row", { name: /Browser/ })).textContent).toContain("2h 0m");
+  fireEvent.click(screen.getByRole("button", { name: "Websites" }));
+  const table = screen.getByRole("table", { name: "Websites" });
+  expect(
+    within(table)
+      .getAllByRole("row")
+      .map((row) => row.textContent),
+  ).toEqual(["news.example.com2h 0m33%"]);
+});
+
+test("pointing at a category fades the others in every picture", async () => {
+  render(<App />);
+  const pattern = await screen.findByRole("region", { name: "Through the day" });
+  const [work, other] = [...pattern.querySelectorAll(".pattern-row")];
+  if (!work || !other) throw new Error("There are no rows.");
+  fireEvent.pointerEnter(work);
+  expect(work.className).not.toContain("faded");
+  expect(other.className).toContain("faded");
+  expect(document.querySelectorAll('.slice[opacity="0.3"]')).toHaveLength(1);
 });
 
 test("compares with the period before", async () => {
@@ -348,7 +376,7 @@ test("puts apps under a minute in Other, and hides Other under a minute", async 
     { ...place, app: "c.exe", name: "Shorter", total: 30_000 },
   ];
   const { unmount } = render(<App />);
-  const table = await screen.findByRole("table", { name: "Apps and websites" });
+  const table = await screen.findByRole("table", { name: "Apps" });
   expect(
     within(table)
       .getAllByRole("row")
@@ -358,7 +386,7 @@ test("puts apps under a minute in Other, and hides Other under a minute", async 
 
   totals = totals.slice(0, 2);
   render(<App />);
-  const shorter = await screen.findByRole("table", { name: "Apps and websites" });
+  const shorter = await screen.findByRole("table", { name: "Apps" });
   expect(within(shorter).getAllByRole("row")).toHaveLength(1);
 });
 

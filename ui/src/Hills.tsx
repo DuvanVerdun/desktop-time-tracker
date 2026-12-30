@@ -21,6 +21,8 @@ interface Props {
   parts: Part[];
   blocks: Block[];
   categories: Category[];
+  /** The category to show brighter than the others. */
+  spotlight: number | null;
   onPart: (part: Range) => void;
   onBlock: (block: Block) => void;
 }
@@ -35,10 +37,12 @@ interface Spot extends Range {
 
 /** The skyline of a period. The highest hill is the longest focus, or the busiest day or month. */
 export function Hills(props: Props) {
-  const { range, period, totals, parts, blocks, categories, onPart, onBlock } = props;
+  const { range, period, totals, parts, blocks, categories, spotlight, onPart, onBlock } = props;
   const id = useId();
   const [pointed, setPointed] = useState<Spot | null>(null);
   const isDay = period === "day";
+  const strength = (category: number | null) =>
+    spotlight === null || spotlight === category ? 1 : 0.18;
   const hours = fitTo(blocks, range);
   const view = isDay ? { start: hours.start - MARGIN, end: hours.end + MARGIN } : range;
   const sessions = isDay ? toSessions(blocks) : [];
@@ -86,6 +90,7 @@ export function Hills(props: Props) {
     ? [
         {
           fill: `url(#${id}-color)`,
+          opacity: 1,
           heights: smooth(
             points.map(({ height }) => height),
             3,
@@ -95,11 +100,16 @@ export function Hills(props: Props) {
     : layersOfParts(
         parts,
         totals.map((total) => total.id),
-      ).map(({ category, heights }) => ({ fill: categoryColor(category), heights }));
+      ).map(({ category, heights }) => ({
+        fill: categoryColor(category),
+        opacity: strength(category),
+        heights,
+      }));
   const highest = Math.max(...layers.flatMap(({ heights }) => heights), 0.01);
   const hills = layers
-    .map(({ fill, heights }) => ({
+    .map(({ fill, opacity, heights }) => ({
       fill,
+      opacity,
       path: hillPath(
         heights.map((height) => height / highest),
         WIDTH,
@@ -135,26 +145,26 @@ export function Hills(props: Props) {
                   <stop
                     key={`${String(from)} ${String(share)}`}
                     offset={from + (to - from) * share}
-                    style={{ stopColor: categoryColor(category) }}
+                    style={{ stopColor: categoryColor(category), stopOpacity: strength(category) }}
                   />
                 )),
               )}
             </linearGradient>
           </defs>
           <g className="hill-glow">
-            {hills.map(({ fill, path }) => (
-              <path key={fill} d={path} fill={fill} />
+            {hills.map(({ fill, opacity, path }) => (
+              <path key={fill} d={path} fill={fill} opacity={opacity} />
             ))}
           </g>
-          {hills.map(({ fill, path }) => (
-            <path key={fill} d={path} fill={fill} />
+          {hills.map(({ fill, opacity, path }) => (
+            <path key={fill} d={path} fill={fill} opacity={opacity} />
           ))}
           <g
             className="hill-reflection"
             transform={`translate(0 ${String(HEIGHT * 1.16)}) scale(1 -.16)`}
           >
-            {hills.map(({ fill, path }) => (
-              <path key={fill} d={path} fill={fill} />
+            {hills.map(({ fill, opacity, path }) => (
+              <path key={fill} d={path} fill={fill} opacity={opacity} />
             ))}
           </g>
         </svg>

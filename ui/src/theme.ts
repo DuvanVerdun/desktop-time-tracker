@@ -6,10 +6,10 @@ export type Theme = (typeof THEMES)[number];
 
 const KEY = "theme";
 
-/** Returns the theme the user chose. This design starts dark. */
+/** Returns the theme the user chose. At first it follows Windows. */
 export function readTheme(): Theme {
   const saved = localStorage.getItem(KEY);
-  return THEMES.find((theme) => theme === saved) ?? "dark";
+  return THEMES.find((theme) => theme === saved) ?? "system";
 }
 
 /** Tells if a theme looks dark right now. */

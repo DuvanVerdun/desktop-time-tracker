@@ -1,6 +1,9 @@
+import { useState } from "react";
 import type { Block, Category } from "./api";
 import type { Calendar } from "./calendar";
+import { categoryName } from "./categories";
 import { Donut } from "./Donut";
+import { factsOf } from "./facts";
 import { Hills } from "./Hills";
 import { Pattern } from "./Pattern";
 import { Ranking } from "./Ranking";
@@ -24,6 +27,7 @@ export interface OverviewProps {
 export function OverviewTab(props: OverviewProps) {
   const { range, period, calendar, categories, onPart, onBlock } = props;
   const { data, error } = usePeriodData(range, period, calendar);
+  const [spotlight, setSpotlight] = useState<number | null>(null);
   if (error) {
     return (
       <p className="notice" role="alert">
@@ -33,12 +37,26 @@ export function OverviewTab(props: OverviewProps) {
   }
   if (!data) return null;
   const { totals, parts, blocks } = data;
-  if (totals.places.length === 0) {
+  const [main] = totals.categories;
+  if (!main || totals.places.length === 0) {
     return <p className="empty">Nothing was recorded in this time.</p>;
   }
   const active = totals.places.reduce((sum, { total }) => sum + total, 0);
   return (
     <>
+      <ul className="glance" aria-label="At a glance">
+        <li>
+          Mostly <strong>{categoryName(categories, main.id)}</strong>
+        </li>
+        {factsOf(period, parts, blocks).map(({ name, value }) => (
+          <li key={name}>
+            {name} <strong>{value}</strong>
+          </li>
+        ))}
+        <li>
+          <Trend calendar={calendar} range={range} period={period} active={active} />
+        </li>
+      </ul>
       <div className="pair">
         <Hills
           range={range}
@@ -47,15 +65,21 @@ export function OverviewTab(props: OverviewProps) {
           parts={parts}
           blocks={blocks}
           categories={categories}
+          spotlight={spotlight}
           onPart={onPart}
           onBlock={onBlock}
         />
         <section className="card" aria-label="Totals">
           <header>
             <h2>Activities</h2>
-            <Trend calendar={calendar} range={range} period={period} active={active} />
           </header>
-          <Donut totals={totals.categories} categories={categories} active={active}>
+          <Donut
+            totals={totals.categories}
+            categories={categories}
+            active={active}
+            spotlight={spotlight}
+            onPoint={setSpotlight}
+          >
             <span className="when">Active</span>
             <strong>{formatDuration(active)}</strong>
           </Donut>
@@ -68,6 +92,8 @@ export function OverviewTab(props: OverviewProps) {
         parts={parts}
         blocks={blocks}
         categories={categories}
+        spotlight={spotlight}
+        onPoint={setSpotlight}
       />
       <Ranking totals={totals} categories={categories} active={active} />
     </>

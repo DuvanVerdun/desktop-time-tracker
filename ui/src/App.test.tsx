@@ -132,6 +132,11 @@ function open(tab: string) {
   fireEvent.click(screen.getByRole("tab", { name: tab }));
 }
 
+async function openRows() {
+  open("Timeline");
+  fireEvent.click(await screen.findByRole("button", { name: "By app" }));
+}
+
 async function openSettings(section: string) {
   open("Settings");
   fireEvent.click(await screen.findByRole("button", { name: section }));
@@ -221,7 +226,7 @@ test("imports from ActivityWatch", async () => {
 });
 
 test("shows a block's details after a click", async () => {
-  open("Timeline");
+  await openRows();
   fireEvent.click(await screen.findByRole("button", { name: /^Editor, notes, 01:00 to 02:00/ }));
 
   const details = screen.getByRole("region", { name: "Details" });
@@ -230,8 +235,32 @@ test("shows a block's details after a click", async () => {
   expect(details.textContent).toContain("1h 0m");
 });
 
-test("stops tracking an app and tracks it again", async () => {
+test("shows a day as sessions, starting with the longest", async () => {
   open("Timeline");
+  const day = await screen.findByRole("region", { name: "Sessions" });
+  expect(
+    within(day)
+      .getAllByRole("button")
+      .map((card) => card.textContent),
+  ).toEqual(["EditorWork1h 0m", "Away1h 0m", "PlayerOther2h 0m"]);
+  const details = screen.getByRole("complementary", { name: "Session" });
+  expect(details.textContent).toContain("03:00 – 05:00");
+
+  fireEvent.click(within(day).getByRole("button", { name: /^Away/ }));
+  expect(details.textContent).toContain("02:00 – 03:00");
+  expect(within(details).getByRole("textbox", { name: "What you did" })).toBeTruthy();
+});
+
+test("switches between light and dark", () => {
+  localStorage.setItem("theme", "light");
+  render(<App />);
+  fireEvent.click(screen.getByRole("button", { name: "Use the dark theme" }));
+  expect(readTheme()).toBe("dark");
+  expect(screen.getByRole("button", { name: "Use the light theme" })).toBeTruthy();
+});
+
+test("stops tracking an app and tracks it again", async () => {
+  await openRows();
   fireEvent.click(await screen.findByRole("button", { name: /^Editor/ }));
   fireEvent.click(screen.getByRole("button", { name: "Stop tracking this app" }));
 
@@ -247,7 +276,7 @@ test("stops tracking an app and tracks it again", async () => {
 });
 
 test("shows time spent watching", async () => {
-  open("Timeline");
+  await openRows();
   fireEvent.click(await screen.findByRole("button", { name: /^Player, film, Watching, 03:00/ }));
   expect(screen.getByRole("region", { name: "Details" }).textContent).toContain("Watching 2h 0m");
 });
@@ -295,7 +324,7 @@ test("stops tracking a website by filtering its address", async () => {
       label: "",
     },
   ];
-  open("Timeline");
+  await openRows();
   fireEvent.click(await screen.findByRole("button", { name: /^news.com, News/ }));
   fireEvent.click(screen.getByRole("button", { name: "Stop tracking this website" }));
   await screen.findByRole("button", { name: "Not tracked anymore" });
@@ -399,7 +428,7 @@ test("remembers the open section in the address", async () => {
 });
 
 test("changes the category of a block and undoes it", async () => {
-  open("Timeline");
+  await openRows();
   fireEvent.click(await screen.findByRole("button", { name: /^Editor/ }));
   fireEvent.change(screen.getByRole("combobox", { name: "Category" }), { target: { value: "2" } });
   fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
@@ -414,7 +443,7 @@ test("changes the category of a block and undoes it", async () => {
 });
 
 test("labels time away and undoes it", async () => {
-  open("Timeline");
+  await openRows();
   fireEvent.click(await screen.findByRole("button", { name: /^Away/ }));
   const field = screen.getByRole("textbox", { name: "What you did" });
   fireEvent.change(field, { target: { value: "Lunch" } });
@@ -429,7 +458,7 @@ test("labels time away and undoes it", async () => {
 test("deletes time only after asking", async () => {
   const confirm = vi.fn(() => false);
   vi.stubGlobal("confirm", confirm);
-  open("Timeline");
+  await openRows();
   fireEvent.click(await screen.findByRole("button", { name: /^Editor/ }));
   const to = screen.getByLabelText("to");
   fireEvent.change(to, { target: { value: "01:30:00" } });

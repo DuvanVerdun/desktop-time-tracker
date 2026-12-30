@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { getCategories, getStatus, setPaused, type Block, type SearchResult } from "./api";
 import { placeOf } from "./apps";
-import type { Selection } from "./lanes";
 import { Header } from "./Header";
 import { PausedReminder } from "./Pause";
 import { PeriodPicker } from "./PeriodPicker";
@@ -9,7 +8,8 @@ import { readCalendar, saveCalendar } from "./calendar";
 import { SearchResults } from "./SearchResults";
 import { Settings } from "./Settings";
 import { dayRange, describePeriod, periodRange, type Period, type Range } from "./time";
-import { TimelineTab } from "./TimelineTab";
+import { applyTheme, readTheme, type Theme } from "./theme";
+import { TimelineTab, type Focus } from "./TimelineTab";
 import { OverviewTab } from "./OverviewTab";
 import { useDebounced } from "./useDebounced";
 import { describeProblem, useLive } from "./useLive";
@@ -31,8 +31,13 @@ export function App() {
 
   const [words, setWords] = useState("");
   const query = useDebounced(words.trim());
-  const [focus, setFocus] = useState<Selection | null>(null);
+  const [focus, setFocus] = useState<Focus | null>(null);
 
+  const [theme, setTheme] = useState(readTheme);
+  const changeTheme = (next: Theme) => {
+    applyTheme(next);
+    setTheme(next);
+  };
   const showMoment = (next: number | null) => {
     setMoment(next);
     setFocus(null);
@@ -43,8 +48,8 @@ export function App() {
     setWords("");
     openTab("Timeline");
   };
-  const openBlock = ({ window, start, end }: Block) => {
-    setFocus({ place: window && placeOf(window), start, end });
+  const openBlock = ({ start, end }: Block) => {
+    setFocus({ start, end });
     openTab("Timeline");
   };
   const openPart = ({ start }: Range) => {
@@ -80,6 +85,8 @@ export function App() {
         }}
         words={words}
         onWords={setWords}
+        theme={theme}
+        onTheme={changeTheme}
       />
       {status?.paused && (
         <PausedReminder
@@ -144,6 +151,8 @@ export function App() {
           {tab === "Settings" && status && (
             <Settings
               status={status}
+              theme={theme}
+              onTheme={changeTheme}
               calendar={calendar}
               onCalendar={(next) => {
                 saveCalendar(next);

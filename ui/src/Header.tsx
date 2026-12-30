@@ -1,4 +1,6 @@
 import { Logo } from "./Logo";
+import type { Theme } from "./theme";
+import { ThemeButton } from "./ThemeButton";
 
 interface Props<Tab extends string> {
   tabs: readonly Tab[];
@@ -6,10 +8,13 @@ interface Props<Tab extends string> {
   onTab: (tab: Tab) => void;
   words: string;
   onWords: (words: string) => void;
+  theme: Theme;
+  onTheme: (theme: Theme) => void;
 }
 
 /** The floating bar with the logo, the tabs and the search. */
-export function Header<Tab extends string>({ tabs, tab, onTab, words, onWords }: Props<Tab>) {
+export function Header<Tab extends string>(props: Props<Tab>) {
+  const { tabs, tab, onTab, words, onWords, theme, onTheme } = props;
   return (
     <nav className="topbar">
       <Logo />
@@ -27,15 +32,18 @@ export function Header<Tab extends string>({ tabs, tab, onTab, words, onWords }:
           </button>
         ))}
       </div>
-      <input
-        type="search"
-        aria-label="Search"
-        placeholder="Search"
-        value={words}
-        onChange={(event) => {
-          onWords(event.target.value);
-        }}
-      />
+      <div className="tools">
+        <input
+          type="search"
+          aria-label="Search"
+          placeholder="Search"
+          value={words}
+          onChange={(event) => {
+            onWords(event.target.value);
+          }}
+        />
+        <ThemeButton theme={theme} onTheme={onTheme} />
+      </div>
     </nav>
   );
 }

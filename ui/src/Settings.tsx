@@ -16,6 +16,7 @@ import { Export } from "./Export";
 import { ImportActivityWatch } from "./ImportActivityWatch";
 import { PauseTracking } from "./Pause";
 import { ThemePicker } from "./ThemePicker";
+import type { Theme } from "./theme";
 import { useHashPart } from "./useHashPart";
 import { WordList } from "./WordList";
 
@@ -23,13 +24,16 @@ const SECTIONS = ["General", "Categories", "Tracking", "Privacy", "Data"] as con
 
 interface Props {
   status: Status;
+  theme: Theme;
+  onTheme: (theme: Theme) => void;
   calendar: Calendar;
   onCalendar: (calendar: Calendar) => void;
   onChange: (action: Promise<unknown>) => void;
 }
 
 /** The tab with everything the user can choose, in sections. */
-export function Settings({ status, calendar, onCalendar, onChange }: Props) {
+export function Settings(props: Props) {
+  const { status, theme, onTheme, calendar, onCalendar, onChange } = props;
   const [section, openSection] = useHashPart(SECTIONS, 1);
   return (
     <div className="settings">
@@ -49,7 +53,7 @@ export function Settings({ status, calendar, onCalendar, onChange }: Props) {
       <div>
         {section === "General" && (
           <>
-            <ThemePicker />
+            <ThemePicker theme={theme} onTheme={onTheme} />
             <CalendarPicker calendar={calendar} onChange={onCalendar} />
             <PauseTracking
               paused={status.paused}

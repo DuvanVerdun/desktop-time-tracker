@@ -3,13 +3,15 @@ import { getTotals, type Category, type PlaceTotal } from "./api";
 import { placeColor, placeName, placeOf } from "./apps";
 import { Bars, type Bar } from "./Bars";
 import { categoryColor, categoryName } from "./categories";
-import { formatDuration, MINUTE, type Range } from "./time";
+import { formatDuration, MINUTE, type Period, type Range } from "./time";
+import { Trend } from "./Trend";
 import { useLive } from "./useLive";
 
 const PLACES_SHOWN = 10;
 
 interface Props {
   range: Range;
+  period: Period;
   categories: Category[];
 }
 
@@ -22,8 +24,8 @@ function toBar(place: PlaceTotal): Bar {
   return { key, name: placeName(place), color: placeColor(key), total: place.total };
 }
 
-/** The tab that shows how long each category, app and website was used. */
-export function OverviewTab({ range, categories }: Props) {
+/** The tab that shows where the time went. */
+export function OverviewTab({ range, period, categories }: Props) {
   const { start, end } = range;
   const { data, error } = useLive(useCallback(() => getTotals(start, end), [start, end]));
   const [showAll, setShowAll] = useState(false);
@@ -47,10 +49,18 @@ export function OverviewTab({ range, categories }: Props) {
   if (rest >= MINUTE) {
     places.push({ key: "", name: "Other", color: "var(--away)", total: rest });
   }
+  const titles = data.titles
+    .filter(({ total }) => total >= MINUTE)
+    .map((title) => ({
+      ...toBar(title),
+      key: `${placeOf(title)} ${title.title}`,
+      name: title.title,
+    }));
   return (
     <section className="card" aria-label="Totals">
       <p className="hero">
-        <strong>{formatDuration(active)}</strong> <span className="when">of active time</span>
+        <strong>{formatDuration(active)}</strong> <span className="when">of active time</span>{" "}
+        <Trend range={range} period={period} active={active} />
       </p>
       <Bars
         title="Categories"
@@ -72,6 +82,9 @@ export function OverviewTab({ range, categories }: Props) {
         >
           {showAll ? "Show fewer" : `Show all ${String(listed.length)}`}
         </button>
+      )}
+      {titles.length > 0 && (
+        <Bars title="Window titles" whole={active} bars={titles} hasLongNames />
       )}
     </section>
   );

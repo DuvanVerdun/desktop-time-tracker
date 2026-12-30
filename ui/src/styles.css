@@ -371,6 +371,10 @@ button:disabled {
   padding: 0;
 }
 
+.trend {
+  margin-left: 16px;
+}
+
 .hero strong {
   font-size: 32px;
   font-weight: 600;
@@ -397,6 +401,10 @@ button:disabled {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.bars.long th {
+  max-width: 420px;
 }
 
 .bars tr {

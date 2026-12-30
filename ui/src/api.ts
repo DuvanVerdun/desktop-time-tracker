@@ -37,10 +37,17 @@ export interface PlaceTotal {
   total: number;
 }
 
+/** The active time spent in one window title. */
+export interface TitleTotal extends PlaceTotal {
+  title: string;
+}
+
 /** The active time spent between two moments, longest first. */
 export interface Totals {
   places: PlaceTotal[];
   categories: { id: number; total: number }[];
+  /** The most used window titles. */
+  titles: TitleTotal[];
 }
 
 /** The part of a window that a rule looks at. */
@@ -103,6 +110,11 @@ export async function getTimeline(from: number, to: number): Promise<Block[]> {
 /** Reads the active time between two moments. */
 export function getTotals(from: number, to: number): Promise<Totals> {
   return request(`totals?from=${String(from)}&to=${String(to)}`);
+}
+
+/** Reads only the sum of the active time. It is null if tracking started later than `from`. */
+export function getActiveTime(from: number, to: number): Promise<{ total: number | null }> {
+  return request(`active-time?from=${String(from)}&to=${String(to)}`);
 }
 
 /** Copies the last month from ActivityWatch and returns how many entries were added. */

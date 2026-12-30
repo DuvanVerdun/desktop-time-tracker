@@ -70,6 +70,13 @@ test("a week goes from Monday to Sunday, and a month from its first day", () => 
   const lastMonth = periodRange(sunday, "month", -1);
   expect(lastMonth.end).toBe(new Date(2026, 2, 1).getTime());
   expect(describePeriod(lastMonth, "month")).toBe("February 2026");
+
+  const lastYear = periodRange(sunday, "year", -1);
+  expect(lastYear).toEqual({
+    start: new Date(2025, 0, 1).getTime(),
+    end: new Date(2026, 0, 1).getTime(),
+  });
+  expect(describePeriod(lastYear, "year")).toBe("2025");
 });
 
 test("reads a time of a day, where the last midnight is its end", () => {

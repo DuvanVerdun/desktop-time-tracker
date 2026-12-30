@@ -11,6 +11,7 @@ let categories: Category[];
 let totals: Totals["places"];
 let status: Status;
 let calls: string[];
+let before: number | null;
 let bodies: string[];
 
 function answer(path: string, options?: RequestInit): unknown {
@@ -24,7 +25,12 @@ function answer(path: string, options?: RequestInit): unknown {
         { id: 1, total: 3 * HOUR },
         { id: 0, total: HOUR },
       ],
+      titles: [
+        { app: "editor.exe", name: "Editor", website: "", title: "notes", total: 2 * HOUR },
+        { app: "editor.exe", name: "Editor", website: "", title: "brief", total: 30_000 },
+      ],
     };
+  if (path.startsWith("/api/active-time")) return { total: before };
   if (path === "/api/import-activitywatch") return { imported: 1234 };
   if (path === "/api/paused") status = { ...status, paused: !status.paused };
   if (path === "/api/count-videos") status = { ...status, countVideos: !status.countVideos };
@@ -57,6 +63,7 @@ function answer(path: string, options?: RequestInit): unknown {
 
 beforeEach(() => {
   calls = [];
+  before = null;
   bodies = [];
   window.location.hash = "";
   localStorage.clear();
@@ -141,21 +148,52 @@ test("shows ten apps and the rest as Other", async () => {
   expect((await screen.findAllByRole("row", { name: /Other/ })).at(-1)?.textContent).toBe(
     "Other2h 0m17%",
   );
-  expect(screen.getAllByRole("row")).toHaveLength(13);
+  expect(screen.getAllByRole("row")).toHaveLength(14);
 
   fireEvent.click(screen.getByRole("button", { name: "Show all 12" }));
-  expect(screen.getAllByRole("row")).toHaveLength(14);
+  expect(screen.getAllByRole("row")).toHaveLength(15);
 });
 
-test("shows the totals of a week and a month", async () => {
+test("shows the totals of a week, a month and a year", async () => {
   render(<App />);
-  for (const period of ["week", "month"] as const) {
+  for (const period of ["week", "month", "year"] as const) {
     fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${period}$`, "i") }));
     const { start, end } = periodRange(today, period);
     await waitFor(() => {
       expect(calls).toContain(`GET /api/totals?from=${String(start)}&to=${String(end)}`);
     });
   }
+});
+
+test("lists the most used titles of a minute or more", async () => {
+  render(<App />);
+  const table = await screen.findByRole("table", { name: "Window titles" });
+  expect(
+    within(table)
+      .getAllByRole("row")
+      .map((row) => row.textContent),
+  ).toEqual(["notes2h 0m50%"]);
+});
+
+test("compares with the period before", async () => {
+  before = 3 * HOUR;
+  render(<App />);
+  await screen.findByText("↑ 1h 0m more than yesterday at this time");
+
+  before = 5 * HOUR;
+  fireEvent.click(screen.getByRole("button", { name: "Previous day" }));
+  await screen.findByText("↓ 1h 0m less than the day before");
+  const { start, end } = dayRange(today, -2);
+  expect(calls).toContain(`GET /api/active-time?from=${String(start)}&to=${String(end)}`);
+});
+
+test("compares nothing if the period before was not tracked", async () => {
+  render(<App />);
+  await waitFor(() => {
+    expect(calls.some((call) => call.includes("active-time"))).toBe(true);
+  });
+  await screen.findByText("of active time");
+  expect(screen.queryByText(/than|Same as/)).toBeNull();
 });
 
 test("remembers the chosen theme", () => {
@@ -415,6 +453,8 @@ test("names the button that goes back to now after the period", async () => {
   expect(screen.getByRole("button", { name: "This week" })).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Month" }));
   expect(screen.getByRole("button", { name: "This month" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Year" }));
+  expect(screen.getByRole("button", { name: "This year" })).toBeTruthy();
 });
 
 test("goes to the previous day", async () => {

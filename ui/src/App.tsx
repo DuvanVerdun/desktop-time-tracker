@@ -117,7 +117,7 @@ export function App() {
             )}
           </header>
           {!error && tab === "Overview" && (
-            <OverviewTab range={range} categories={categories ?? []} />
+            <OverviewTab range={range} period={period} categories={categories ?? []} />
           )}
           {!error && tab === "Timeline" && (
             <TimelineTab

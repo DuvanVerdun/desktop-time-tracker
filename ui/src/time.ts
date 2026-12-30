@@ -19,14 +19,18 @@ export function dayRange(moment: number, moveDays = 0): Range {
 }
 
 /** The lengths of time that totals can be shown for. */
-export const PERIODS = ["day", "week", "month"] as const;
+export const PERIODS = ["day", "week", "month", "year"] as const;
 
 /** One length of time that totals can be shown for. */
 export type Period = (typeof PERIODS)[number];
 
-/** Returns the local day, week or month that contains a moment, moved by some of them. */
+/** Returns the local day, week, month or year that contains a moment, moved by some of them. */
 export function periodRange(moment: number, period: Period, move = 0): Range {
   const date = new Date(moment);
+  if (period === "year") {
+    const first = (years: number) => new Date(date.getFullYear() + years, 0, 1).getTime();
+    return { start: first(move), end: first(move + 1) };
+  }
   if (period === "month") {
     const first = (months: number) =>
       new Date(date.getFullYear(), date.getMonth() + months, 1).getTime();
@@ -50,10 +54,11 @@ function writeDate(moment: number, options: Intl.DateTimeFormatOptions, withYear
 }
 
 /**
- * Writes a period like `Monday, January 5`, `Jan 5 – 11` or `January 2026`. Days and weeks of
- * past years also have the year.
+ * Writes a period like `Monday, January 5`, `Jan 5 – 11` or `2026`. Days and
+ * weeks of past years also have the year.
  */
 export function describePeriod({ start, end }: Range, period: Period): string {
+  if (period === "year") return String(new Date(start).getFullYear());
   if (period === "month") return writeDate(start, { month: "long" }, true);
   if (period === "day") {
     return writeDate(start, { weekday: "long", month: "long", day: "numeric" }, isPastYear(start));

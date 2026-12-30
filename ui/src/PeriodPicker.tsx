@@ -1,6 +1,11 @@
 import { fromDateInput, periodRange, PERIODS, toDateInput, type Period, type Range } from "./time";
 
-const NOW_LABELS: Record<Period, string> = { day: "Today", week: "This week", month: "This month" };
+const NOW_LABELS: Record<Period, string> = {
+  day: "Today",
+  week: "This week",
+  month: "This month",
+  year: "This year",
+};
 
 interface Props {
   range: Range;
@@ -12,7 +17,7 @@ interface Props {
   onPeriod: ((period: Period) => void) | null;
 }
 
-/** Buttons and a date field to choose which day, week or month to show. */
+/** Buttons and a date field to choose which day, week, month or year to show. */
 export function PeriodPicker({ range, period, today, onMove, onPeriod }: Props) {
   const isNow = range.end > today.start;
   const move = (moment: number) => {

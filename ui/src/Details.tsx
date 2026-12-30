@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
-import { placeColor, placeName, placeOf } from "./apps";
+import { placeName } from "./apps";
 import type { Category } from "./api";
 import { categoryColor, categoryName } from "./categories";
-import { titleTimes, watchingTime, type Mark } from "./lanes";
+import { mainCategory, titleTimes, watchingTime, type Mark } from "./lanes";
 import { formatDuration, formatTime } from "./time";
 
 const TITLES_SHOWN = 8;
@@ -42,7 +42,7 @@ export function Details({
   return (
     <section className="card details" aria-label="Details">
       <header>
-        <span className="swatch" style={{ background: placeColor(window && placeOf(window)) }} />
+        <span className="swatch" style={{ background: categoryColor(mainCategory(mark.blocks)) }} />
         <h2>{window ? placeName(window) : "Away"}</h2>
         <span className="when">
           {formatTime(mark.start, true)} to {formatTime(mark.end, true)}

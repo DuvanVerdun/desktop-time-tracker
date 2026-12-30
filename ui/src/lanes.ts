@@ -79,6 +79,16 @@ export function watchingTime(blocks: Block[]): number {
   return blocks.reduce((sum, block) => sum + (block.watching ? block.end - block.start : 0), 0);
 }
 
+/** Returns the category with the most time in some blocks. Null means only time away. */
+export function mainCategory(blocks: Block[]): number | null {
+  const totals = new Map<number, number>();
+  for (const { start, end, window, category } of blocks) {
+    if (window) totals.set(category, (totals.get(category) ?? 0) + end - start);
+  }
+  const [longest] = [...totals].sort((a, b) => b[1] - a[1]);
+  return longest?.[0] ?? null;
+}
+
 /** One title inside a mark, with the time spent on it. */
 export interface TitleTime {
   title: string;

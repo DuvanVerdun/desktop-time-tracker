@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { Block } from "./api";
-import { placeColor } from "./apps";
-import { toLanes, toMarks, watchingTime, type Mark, type Selection } from "./lanes";
+import { categoryColor } from "./categories";
+import { mainCategory, toLanes, toMarks, watchingTime, type Mark, type Selection } from "./lanes";
 import { formatDuration, formatTime, ticks, type Range } from "./time";
 import { pan, zoom } from "./view";
 
@@ -154,7 +154,10 @@ export function Chart({ blocks, day, view, selected, onView, onSelect }: Props) 
               className="name"
               title={lane.place ?? "Away from the keyboard"}
             >
-              <span className="swatch" style={{ background: placeColor(lane.place) }} />
+              <span
+                className="swatch"
+                style={{ background: categoryColor(mainCategory(lane.blocks)) }}
+              />
               {lane.name}
             </div>
           ))}
@@ -210,7 +213,10 @@ export function Chart({ blocks, day, view, selected, onView, onSelect }: Props) 
                     }
                     aria-label={text.replaceAll("\n", ", ")}
                     aria-pressed={isSelected}
-                    style={{ ...place(mark, view), backgroundColor: placeColor(lane.place) }}
+                    style={{
+                      ...place(mark, view),
+                      backgroundColor: categoryColor(mainCategory(mark.blocks)),
+                    }}
                     onPointerMove={(event) => {
                       if (!drag.current?.moved || event.buttons === 0)
                         setTip({ text, x: event.clientX, y: event.clientY });

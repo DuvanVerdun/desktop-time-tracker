@@ -71,6 +71,7 @@ export function PeriodPicker({ range, period, today, calendar, onMove, onPeriod 
         ›
       </button>
       <button
+        className="now"
         disabled={isNow}
         onClick={() => {
           onMove(null);

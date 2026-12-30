@@ -1,11 +1,9 @@
-import { useState } from "react";
 import type { Block, Category } from "./api";
 import type { Calendar } from "./calendar";
-import { Columns } from "./Columns";
-import { factsOf } from "./facts";
-import { Legend } from "./Legend";
+import { Donut } from "./Donut";
+import { Hills } from "./Hills";
+import { Pattern } from "./Pattern";
 import { Ranking } from "./Ranking";
-import { Ring } from "./Ring";
 import { formatDuration, type Period, type Range } from "./time";
 import { Trend } from "./Trend";
 import { usePeriodData } from "./usePeriodData";
@@ -26,8 +24,6 @@ export interface OverviewProps {
 export function OverviewTab(props: OverviewProps) {
   const { range, period, calendar, categories, onPart, onBlock } = props;
   const { data, error } = usePeriodData(range, period, calendar);
-  const [pointed, setPointed] = useState<number | null>(null);
-  const [chosen, setChosen] = useState<number | null>(null);
   if (error) {
     return (
       <p className="notice" role="alert">
@@ -41,55 +37,39 @@ export function OverviewTab(props: OverviewProps) {
     return <p className="empty">Nothing was recorded in this time.</p>;
   }
   const active = totals.places.reduce((sum, { total }) => sum + total, 0);
-  const spotlight = pointed ?? chosen;
-  const hasColumns = period === "day" || period === "week";
   return (
     <>
-      <section className="summary" aria-label="Totals">
-        <Ring
+      <div className="pair">
+        <Hills
+          range={range}
           period={period}
+          totals={totals.categories}
           parts={parts}
           blocks={blocks}
           categories={categories}
-          spotlight={spotlight}
           onPart={onPart}
           onBlock={onBlock}
-        >
-          <span className="when">Active</span>
-          <strong>{formatDuration(active)}</strong>
-          <Trend calendar={calendar} range={range} period={period} active={active} />
-        </Ring>
-        <div>
-          <Legend
-            totals={totals.categories}
-            categories={categories}
-            active={active}
-            chosen={chosen}
-            onPoint={setPointed}
-            onChoose={setChosen}
-          />
-          <dl className="facts">
-            {factsOf(period, parts, blocks).map(({ name, value }) => (
-              <div key={name}>
-                <dt>{name}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </section>
-      <div className={hasColumns ? "pair" : undefined}>
-        {hasColumns && (
-          <Columns
-            period={period}
-            parts={parts}
-            categories={categories}
-            spotlight={spotlight}
-            onPart={period === "day" ? null : onPart}
-          />
-        )}
-        <Ranking totals={totals} categories={categories} active={active} />
+        />
+        <section className="card" aria-label="Totals">
+          <header>
+            <h2>Activities</h2>
+            <Trend calendar={calendar} range={range} period={period} active={active} />
+          </header>
+          <Donut totals={totals.categories} categories={categories} active={active}>
+            <span className="when">Active</span>
+            <strong>{formatDuration(active)}</strong>
+          </Donut>
+        </section>
       </div>
+      <Pattern
+        range={range}
+        period={period}
+        totals={totals.categories}
+        parts={parts}
+        blocks={blocks}
+        categories={categories}
+      />
+      <Ranking totals={totals} categories={categories} active={active} />
     </>
   );
 }

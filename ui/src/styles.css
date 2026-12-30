@@ -463,11 +463,6 @@ code {
   border-radius: 6px;
 }
 
-.title {
-  font-weight: 600;
-  margin-right: auto;
-}
-
 .chips button {
   border: 0;
   background: none;
@@ -531,4 +526,80 @@ summary {
 
 .tag .swatch {
   margin-right: 6px;
+}
+
+.settings {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 720px);
+  gap: 24px;
+  align-items: start;
+}
+
+.settings > nav,
+.settings > div {
+  display: grid;
+  gap: 16px;
+}
+
+.settings > nav {
+  gap: 2px;
+}
+
+.settings > nav button {
+  padding: 8px 12px;
+  border-color: transparent;
+  background: none;
+  text-align: left;
+}
+
+.settings > nav button:hover,
+.settings > nav button[aria-current] {
+  border-color: transparent;
+  background: var(--surface);
+}
+
+.settings > nav button[aria-current] {
+  font-weight: 600;
+}
+
+@media (max-width: 700px) {
+  .settings {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .settings > nav {
+    display: flex;
+    flex-wrap: wrap;
+  }
+}
+
+.categories {
+  margin: 8px 0 12px;
+  list-style: none;
+}
+
+.categories > li {
+  border-bottom: 1px solid var(--line);
+}
+
+.categories .row {
+  width: 100%;
+  padding: 10px 4px;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.categories .row[aria-expanded="true"] {
+  font-weight: 600;
+}
+
+.category {
+  display: grid;
+  gap: 12px;
+  padding: 4px 4px 16px 22px;
+}
+
+.category .chips {
+  margin: 0;
 }

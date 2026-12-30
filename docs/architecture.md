@@ -59,6 +59,8 @@ Each window entry has one category. It is the one the user chose for that entry 
 3. If none matches, an app rule matches the app by its program name or the name shown on the page.
 4. If none matches, the category is "Other".
 
+The user only writes a text, and `core` finds out the kind of rule. It is an app if it was recorded before, is in a category or ends in `.exe`. It is a website if it looks like an address. Anything else is a part of a title.
+
 The same rule can't be in two categories: adding it to one takes it from the other. The first categories are in the upgrade steps of `src/db/database.cpp`.
 
 ## Editing
@@ -139,7 +141,7 @@ Any website open in the browser can try to reach a local server. Ours accepts co
 
 ## Page
 
-- The address remembers the open tab.
+- The address remembers the open tab, and the open section of Settings.
 - It asks for the shown data again every 10 seconds.
 - Time spent watching is striped.
 - Blocks too small to see are joined into one mark. Zooming in separates them.

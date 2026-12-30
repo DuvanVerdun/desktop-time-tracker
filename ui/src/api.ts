@@ -176,11 +176,13 @@ export function deleteCategory(id: number): Promise<unknown> {
   return request(`categories/${String(id)}`, { method: "DELETE" });
 }
 
-/** Adds a rule to a category. The same rule in another category is removed. */
-export function addRule(category: number, kind: RuleKind, value: string): Promise<unknown> {
+/**
+ * Puts an app, a site or a word of titles into a category. If it was in another one, it moves.
+ */
+export function addRule(category: number, value: string): Promise<unknown> {
   return request(`categories/${String(category)}/rules`, {
     method: "POST",
-    body: JSON.stringify({ kind, value }),
+    body: JSON.stringify({ value }),
   });
 }
 

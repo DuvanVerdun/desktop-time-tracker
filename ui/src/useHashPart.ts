@@ -1,34 +1,42 @@
 import { useEffect, useState } from "react";
 
-/** The tabs of the page, in order. */
-export const TABS = ["Overview", "Timeline", "Categories", "Settings"] as const;
-
-/** One tab of the page. */
-export type Tab = (typeof TABS)[number];
-
-function toHash(tab: Tab): string {
-  return `#${tab.toLowerCase().replaceAll(" ", "-")}`;
+function toSlug(name: string): string {
+  return name.toLowerCase().replaceAll(" ", "-");
 }
 
-function readTab(): Tab {
-  return TABS.find((tab) => toHash(tab) === window.location.hash) ?? TABS[0];
+function readParts(): string[] {
+  return window.location.hash.slice(1).split("/");
 }
 
-/** Remembers the open tab in the address, so reloading and going back work. */
-export function useTab(): [Tab, (tab: Tab) => void] {
-  const [tab, setTab] = useState(readTab);
+function readOption<Option extends string>(
+  options: readonly [Option, ...Option[]],
+  level: number,
+): Option {
+  return options.find((name) => toSlug(name) === readParts()[level]) ?? options[0];
+}
+
+/**
+ * Remembers a choice in the address, so reloading and going back work.
+ * @param options - Without a choice in the address, the first one is used.
+ * @param level - The place in the address, such as 1 for `privacy` in `#settings/privacy`.
+ */
+export function useHashPart<Option extends string>(
+  options: readonly [Option, ...Option[]],
+  level: number,
+): [Option, (option: Option) => void] {
+  const [chosen, setChosen] = useState(() => readOption(options, level));
   useEffect(() => {
     const onChange = () => {
-      setTab(readTab());
+      setChosen(readOption(options, level));
     };
     window.addEventListener("hashchange", onChange);
     return () => {
       window.removeEventListener("hashchange", onChange);
     };
-  }, []);
-  const open = (next: Tab) => {
-    window.location.hash = toHash(next);
-    setTab(next);
+  }, [options, level]);
+  const open = (next: Option) => {
+    window.location.hash = [...readParts().slice(0, level), toSlug(next)].join("/");
+    setChosen(next);
   };
-  return [tab, open];
+  return [chosen, open];
 }

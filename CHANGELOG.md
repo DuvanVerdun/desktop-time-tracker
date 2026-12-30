@@ -2,6 +2,11 @@
 
 What changed for the user in each version, newest first. The rules are in [Development](docs/development.md#versions).
 
+## 0.10.0 (2026-12-30)
+
+- Changed: Settings has a sidebar: General, Categories, Tracking, Privacy and Data.
+- Changed: categories are a simple list in Settings. Click one to see its apps and sites, and add more with one box.
+
 ## 0.9.0 (2026-12-30)
 
 - Added: the 10 most used window titles, in "Overview".

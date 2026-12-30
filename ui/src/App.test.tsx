@@ -130,6 +130,11 @@ function open(tab: string) {
   fireEvent.click(screen.getByRole("tab", { name: tab }));
 }
 
+async function openSettings(section: string) {
+  open("Settings");
+  fireEvent.click(await screen.findByRole("button", { name: section }));
+}
+
 test("shows the time of each app", async () => {
   render(<App />);
   const row = await screen.findByRole("row", { name: /Editor/ });
@@ -206,7 +211,7 @@ test("remembers the chosen theme", () => {
 });
 
 test("imports from ActivityWatch", async () => {
-  open("Settings");
+  await openSettings("Data");
   fireEvent.click(await screen.findByRole("button", { name: "Import" }));
   await screen.findByText("Done. 1,234 entries were added.");
   expect(calls).toContain("POST /api/import-activitywatch");
@@ -231,6 +236,7 @@ test("stops tracking an app and tracks it again", async () => {
   expect(calls).toContain("PUT /api/excluded-apps/editor.exe");
 
   fireEvent.click(screen.getByRole("tab", { name: "Settings" }));
+  fireEvent.click(screen.getByRole("button", { name: "Privacy" }));
   fireEvent.click(screen.getByRole("button", { name: "Remove editor.exe" }));
   await waitFor(() => {
     expect(screen.queryByText("editor.exe")).toBeNull();
@@ -244,7 +250,7 @@ test("shows time spent watching", async () => {
 });
 
 test("stops counting videos as watching", async () => {
-  open("Settings");
+  await openSettings("Tracking");
   const box = await screen.findByRole<HTMLInputElement>("checkbox", { name: /Count videos/ });
   expect(box.checked).toBe(true);
   fireEvent.click(box);
@@ -256,7 +262,7 @@ test("stops counting videos as watching", async () => {
 });
 
 test("adds and removes a title filter", async () => {
-  open("Settings");
+  await openSettings("Privacy");
   const field = await screen.findByRole("textbox", { name: "Word to filter" });
   fireEvent.change(field, { target: { value: " bank " } });
   fireEvent.submit(field);
@@ -294,11 +300,11 @@ test("stops tracking a website by filtering its address", async () => {
 });
 
 test("explains how to install the add-on until it works", async () => {
-  open("Settings");
+  await openSettings("Tracking");
   await screen.findByText("C:\\App\\extension");
   cleanup();
   status = { ...status, addOnConnected: true };
-  open("Settings");
+  await openSettings("Tracking");
   await screen.findByText(/The Chrome add-on is working/);
 });
 
@@ -329,18 +335,21 @@ test("shows the time of each category", async () => {
   expect((await screen.findByRole("row", { name: /Work/ })).textContent).toBe("Work3h 0m75%");
 });
 
-test("changes categories and rules", async () => {
+test("shows what belongs to a category and changes it", async () => {
   vi.stubGlobal("confirm", () => true);
-  open("Categories");
-  const work = within(await screen.findByRole("region", { name: "Work" }));
-  const name = work.getByRole("textbox", { name: "Category name" });
-  fireEvent.blur(name, { target: { value: "Job" } });
-  fireEvent.change(work.getByRole("combobox"), { target: { value: "website" } });
-  const rule = work.getByRole("textbox", { name: "Rule for Work" });
-  fireEvent.change(rule, { target: { value: "example.com" } });
-  fireEvent.submit(rule);
+  await openSettings("Categories");
+  const row = await screen.findByRole("button", { name: "Work" });
+  expect(screen.queryByText("Editor")).toBeNull();
+  fireEvent.click(row);
+
+  const work = within(screen.getByRole("group", { name: "Work" }));
+  const box = work.getByRole("combobox", { name: "App, site or word" });
+  fireEvent.change(box, { target: { value: " example.com " } });
+  fireEvent.submit(box);
   fireEvent.click(work.getByRole("button", { name: "Remove Editor" }));
-  fireEvent.click(work.getByRole("button", { name: "Delete" }));
+  const name = work.getByRole("textbox", { name: "Name" });
+  fireEvent.blur(name, { target: { value: "Job" } });
+  fireEvent.click(work.getByRole("button", { name: "Delete category" }));
   const added = screen.getByRole("textbox", { name: "New category" });
   fireEvent.change(added, { target: { value: "Sport" } });
   fireEvent.submit(added);
@@ -356,6 +365,15 @@ test("changes categories and rules", async () => {
       ]),
     );
   });
+  expect(bodies).toContain(JSON.stringify({ value: "example.com" }));
+});
+
+test("remembers the open section in the address", async () => {
+  window.location.hash = "#settings/privacy";
+  render(<App />);
+  await screen.findByRole("textbox", { name: "Word to filter" });
+  fireEvent.click(screen.getByRole("button", { name: "Data" }));
+  expect(window.location.hash).toBe("#settings/data");
 });
 
 test("changes the category of a block and undoes it", async () => {
@@ -419,7 +437,7 @@ test("searches and opens a result in the timeline", async () => {
 test("restores a backup only after asking", async () => {
   const confirm = vi.fn(() => false);
   vi.stubGlobal("confirm", confirm);
-  open("Settings");
+  await openSettings("Data");
   const list = await screen.findByRole("combobox", { name: "Backup" });
   expect(list.textContent).toMatch(/^Saturday, January 31(, 2026)?Before the last restore$/);
   fireEvent.click(screen.getByRole("button", { name: "Restore" }));
@@ -435,7 +453,7 @@ test("pauses in Settings, and reminds of it on every tab until resumed", async (
   open("Settings");
   fireEvent.click(await screen.findByRole("button", { name: /Pause tracking/ }));
 
-  for (const tab of ["Overview", "Timeline", "Categories", "Settings"]) {
+  for (const tab of ["Overview", "Timeline", "Settings"]) {
     fireEvent.click(screen.getByRole("tab", { name: tab }));
     expect(await screen.findByRole("button", { name: "Resume" })).toBeTruthy();
   }

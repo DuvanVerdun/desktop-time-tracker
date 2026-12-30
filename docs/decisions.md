@@ -4,6 +4,7 @@ Newest first. To change a decision, add a new entry and mark the old one "Replac
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-30 | One box adds anything to a category | Nobody should have to learn what a rule is. Trade-off: a new app counts as a word of titles until it was recorded |
 | 2026-12-30 | Pause is in Settings, with a reminder on every tab while paused | A cleaner top bar, without forgetting that nothing is recorded. The tray menu still pauses in two clicks |
 | 2026-12-30 | "Overview" instead of "Daily Totals" | It also shows weeks and months, and leaves room for charts |
 | 2026-12-29 | One backup per day, the last 7, in the data folder | Undoes a bad change or a damaged file with nothing to set up. Trade-off: it doesn't help if the disk fails |

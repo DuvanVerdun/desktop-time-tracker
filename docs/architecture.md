@@ -79,7 +79,7 @@ All take effect with the next sample. A title filter is a word: a window is drop
 
 ## Totals
 
-Time away doesn't count, and watching does. Days start at midnight and weeks on Monday, unless the user chooses another hour or Sunday. Months and years follow the same hour. The page shows the 10 most used apps and websites and adds up the rest as "Other". Those under a minute are never listed. Below are the 10 most used window titles.
+Time away doesn't count, and watching does. Days start at midnight and weeks on Monday, unless the user chooses another hour or Sunday. Months and years follow the same hour. The page shows the most used apps and websites and adds up the rest as "Other". Those under a minute are never listed. A switch shows the most used window titles instead.
 
 The trend compares the active time with the period before. While a period is not over, it is compared with the same part of the one before, such as yesterday until this time. If tracking started after that period did, nothing is compared.
 
@@ -145,7 +145,8 @@ Any website open in the browser can try to reach a local server. Ours accepts co
 - It asks for the shown data again every 10 seconds.
 - Time spent watching is striped.
 - Blocks too small to see are joined into one mark. Zooming in separates them.
-- Each app or website always has the same color. Names are always shown, because apps can share a color.
+- A color always means a category. Names are always shown, because apps of one category share its color.
+- `ui/src/sample` stands in for the tracker, with invented data. It is not part of the built app.
 
 ## Windows traps
 

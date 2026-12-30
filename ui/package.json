@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "sample": "vite --mode sample --open",
     "build": "vite build",
     "format": "prettier --write . ../extension",
     "check": "tsc --noEmit && eslint . --max-warnings 0 && prettier --check . ../extension && vitest run"

@@ -2,7 +2,7 @@
 
 ## Name
 
-"Desktop Time Tracker" is temporary. The favorite idea is **Vestige** (a trace left behind), but it is not decided, so it is not used in the app.
+"Desktop Time Tracker" is temporary. The favorite idea is **Vestige** (a trace left behind), but it is not decided, so only the design branches use it.
 
 ## Problem
 

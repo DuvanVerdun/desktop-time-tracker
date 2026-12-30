@@ -1,11 +1,14 @@
-import { useState } from "react";
-import { applyTheme, readTheme, THEMES, type Theme } from "./theme";
+import { THEMES, type Theme } from "./theme";
 
 const LABELS: Record<Theme, string> = { system: "Same as Windows", light: "Light", dark: "Dark" };
 
+interface Props {
+  theme: Theme;
+  onTheme: (theme: Theme) => void;
+}
+
 /** The choice between light and dark. */
-export function ThemePicker() {
-  const [theme, setTheme] = useState(readTheme);
+export function ThemePicker({ theme, onTheme }: Props) {
   return (
     <fieldset className="card choices">
       <legend>Theme</legend>
@@ -16,8 +19,7 @@ export function ThemePicker() {
             name="theme"
             checked={theme === option}
             onChange={() => {
-              applyTheme(option);
-              setTheme(option);
+              onTheme(option);
             }}
           />
           {LABELS[option]}

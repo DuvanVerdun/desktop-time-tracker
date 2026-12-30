@@ -16,7 +16,7 @@ const block = (from: number, to: number, isAway = false): Block => ({
   label: "",
 });
 
-test("a day has its start, longest stretch and time away", () => {
+test("a day has its start, longest focus and time away", () => {
   const blocks = [block(8, 9), block(9, 10, true), block(10, 12), block(12, 13)];
   expect(factsOf("day", [], blocks).map(({ value }) => value)).toEqual(["08:00", "3h 0m", "1h 0m"]);
 });

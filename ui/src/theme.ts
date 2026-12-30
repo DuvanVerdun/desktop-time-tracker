@@ -12,6 +12,12 @@ export function readTheme(): Theme {
   return THEMES.find((theme) => theme === saved) ?? "dark";
 }
 
+/** Tells if a theme looks dark right now. */
+export function isDark(theme: Theme): boolean {
+  if (theme !== "system") return theme === "dark";
+  return window.matchMedia("(prefers-color-scheme: dark)").matches;
+}
+
 /** Shows a theme and remembers it in this browser. */
 export function applyTheme(theme: Theme): void {
   localStorage.setItem(KEY, theme);

@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import type { Block } from "./api";
 import { DEFAULT_CALENDAR } from "./calendar";
-import { partOfBlocks, splitPeriod, toStretches } from "./parts";
+import { partOfBlocks, splitPeriod } from "./parts";
 import { HOUR, MINUTE, periodRange } from "./time";
 
 const block = (start: number, end: number, category: number | null): Block => ({
@@ -34,12 +34,4 @@ test("adds up only the active time inside a part, with Other at the end", () => 
       { id: 0, total: 20 * MINUTE },
     ],
   });
-});
-
-test("only a real break ends a stretch", () => {
-  const blocks = [block(0, 20, 1), block(20, 23, null), block(23, 40, 2), block(60, 70, 1)];
-  expect(toStretches(blocks)).toEqual([
-    { start: 0, end: 40 * MINUTE, active: 37 * MINUTE },
-    { start: 60 * MINUTE, end: 70 * MINUTE, active: 10 * MINUTE },
-  ]);
 });

@@ -1,5 +1,6 @@
 import type { Block } from "./api";
-import { toStretches, type Part } from "./parts";
+import type { Part } from "./parts";
+import { longestSession, toSessions } from "./sessions";
 import { formatDuration, formatTime, type Period } from "./time";
 
 /** One short thing worth knowing about a period. */
@@ -9,16 +10,13 @@ export interface Fact {
 }
 
 function dayFacts(blocks: Block[]): Fact[] {
-  const stretches = toStretches(blocks);
-  const [first] = stretches;
-  if (!first) return [];
+  const first = blocks.find(({ window }) => window);
+  const longest = longestSession(toSessions(blocks));
+  if (!first || !longest) return [];
   const away = blocks.reduce((sum, { start, end, window }) => sum + (window ? 0 : end - start), 0);
   return [
     { name: "Started", value: formatTime(first.start) },
-    {
-      name: "Longest stretch",
-      value: formatDuration(Math.max(...stretches.map(({ active }) => active))),
-    },
+    { name: "Longest focus", value: formatDuration(longest.end - longest.start) },
     { name: "Away", value: formatDuration(away) },
   ];
 }

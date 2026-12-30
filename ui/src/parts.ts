@@ -1,8 +1,6 @@
 import type { Block } from "./api";
 import type { Calendar } from "./calendar";
-import { dayRange, HOUR, MINUTE, periodRange, type Period, type Range } from "./time";
-
-const SHORTEST_BREAK = 5 * MINUTE;
+import { dayRange, HOUR, periodRange, type Period, type Range } from "./time";
 
 /** The active time of one category. */
 export interface CategoryTotal {
@@ -60,25 +58,4 @@ export function partOfBlocks(blocks: Block[], range: Range): Part {
     range,
     [...totals].map(([id, total]) => ({ id, total })),
   );
-}
-
-/** Active blocks with no real break between them. */
-export interface Stretch extends Range {
-  active: number;
-}
-
-/** Joins active blocks that are less than 5 minutes apart. */
-export function toStretches(blocks: Block[]): Stretch[] {
-  const stretches: Stretch[] = [];
-  for (const { start, end, window } of blocks) {
-    if (!window) continue;
-    const last = stretches.at(-1);
-    if (last && start - last.end < SHORTEST_BREAK) {
-      last.end = Math.max(last.end, end);
-      last.active += end - start;
-    } else {
-      stretches.push({ start, end, active: end - start });
-    }
-  }
-  return stretches;
 }

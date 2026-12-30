@@ -52,7 +52,9 @@ export class SampleTracker {
       case "totals":
         return this.totals(range);
       case "active-time":
-        return { total: sum(this.active(untilEndOfDay(range))) };
+        return {
+          total: range.start < firstDay() ? null : sum(this.active(untilEndOfDay(range))),
+        };
       case "search":
         return this.search(searchParams.get("words") ?? "", searchParams.getAll("since"));
       case "entry-categories":
@@ -130,7 +132,7 @@ export class SampleTracker {
 
   private blocks({ start, end }: Range): Block[] {
     const blocks: Block[] = [];
-    const first = Math.max(start, dayRange(Date.now(), -LONGEST_HISTORY).start);
+    const first = Math.max(start, firstDay());
     for (
       let day = dayRange(first);
       day.start < Math.min(end, Date.now());
@@ -202,6 +204,10 @@ export class SampleTracker {
 /** Sample days are already complete, so they are only compared with complete ones. */
 function untilEndOfDay({ start, end }: Range): Range {
   return { start, end: dayRange(end - 1).end };
+}
+
+function firstDay(): number {
+  return dayRange(Date.now(), -LONGEST_HISTORY).start;
 }
 
 function overlaps(a: Range, b: Range): boolean {

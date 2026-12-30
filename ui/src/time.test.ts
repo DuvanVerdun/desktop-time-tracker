@@ -42,6 +42,8 @@ describe("days", () => {
 test.each([
   [9_000, "9s"],
   [MINUTE + 5_000, "1m 5s"],
+  [25 * MINUTE + 5_000, "25m"],
+  [120.5 * HOUR, "120h"],
   [HOUR + 5 * MINUTE, "1h 5m"],
 ])("writes %i ms as %s", (ms, text) => {
   expect(formatDuration(ms)).toBe(text);

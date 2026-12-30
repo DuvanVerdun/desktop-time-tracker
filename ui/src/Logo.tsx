@@ -1,17 +1,24 @@
-/** The logo: clock hands at ten past ten that form a V, inside a trace that fades. */
+import { useId } from "react";
+
+/** The logo: a sun that goes down, and the light it leaves behind. */
 export function Logo() {
+  const id = useId();
   return (
     <span className="logo" role="img" aria-label="Vestige">
-      <svg viewBox="6 6 36 36" fill="none" strokeLinecap="round" strokeWidth="4" aria-hidden="true">
-        <g stroke="var(--accent)">
-          <path d="M33 11.4A15.5 15.5 0 0 1 39.5 24" />
-          <path d="M38.3 30A15.5 15.5 0 0 1 30 38.300" opacity=".7" />
-          <path d="M24 39.5A15.5 15.5 0 0 1 13 35" opacity=".45" />
-          <path d="M9.7 30A15.5 15.5 0 0 1 9.7 18" opacity=".25" />
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <linearGradient id={id} x2=".5" y2="1">
+          <stop stopColor="#8fa4ff" />
+          <stop offset=".45" stopColor="#ffa98a" />
+          <stop offset="1" stopColor="#ff5a2e" />
+        </linearGradient>
+        <rect width="64" height="64" rx="15" fill={`url(#${id})`} />
+        <g fill="#fff">
+          <path d="M17 35a15 15 0 0 1 30 0z" />
+          <rect x="20" y="39.5" width="24" height="4" rx="2" opacity=".8" />
+          <rect x="25.5" y="47" width="13" height="4" rx="2" opacity=".5" />
         </g>
-        <path d="M17 17l7 13 7-13" stroke="currentColor" strokeLinejoin="round" />
       </svg>
-      vestige
+      Vestige
     </span>
   );
 }

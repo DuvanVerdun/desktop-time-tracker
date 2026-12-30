@@ -157,15 +157,17 @@ export function TimelineTab({ day, status, categories, focus, onChange }: Props)
       )}
       {view === "Sessions" && (
         <div className="day-view">
-          <DayCards
-            sessions={sessions}
-            view={fitTo(blocks, day)}
-            categories={categories}
-            selected={session}
-            onSelect={({ start, end }) => {
-              setMoment((start + end) / 2);
-            }}
-          />
+          <div className="card">
+            <DayCards
+              sessions={sessions}
+              view={fitTo(blocks, day)}
+              categories={categories}
+              selected={session}
+              onSelect={({ start, end }) => {
+                setMoment((start + end) / 2);
+              }}
+            />
+          </div>
           {session && (
             <SessionDetails session={session} categories={categories}>
               {editors(session, session.category !== null)}

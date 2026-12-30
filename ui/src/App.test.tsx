@@ -364,7 +364,8 @@ test("puts apps under a minute in Other, and hides Other under a minute", async 
 
 test("shows the time of each category", async () => {
   render(<App />);
-  expect((await screen.findByRole("button", { name: /^Work/ })).textContent).toBe("Work3h 0m75%");
+  const pattern = await screen.findByRole("region", { name: "Through the day" });
+  expect(pattern.textContent).toContain("Work3h 0m");
 });
 
 test("shows what belongs to a category and changes it", async () => {

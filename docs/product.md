@@ -16,12 +16,13 @@ Developers, freelancers and knowledge workers who want an honest, automatic reco
 
 - **Automatic:** no timers to start.
 - **Private:** the data belongs to the user, who decides what is recorded.
-- **Simple:** every screen is easier to use than the one it replaces. After setup, nothing technical is needed.
+- **Simple:** people see where their time went almost at once, and find how to view, change, search or edit anything without thinking. After setup, nothing technical is needed.
+- **Minimal:** short, clear texts, and no more buttons than needed. If something makes a screen harder to read, leave it out.
 - **Native:** light and fast on Windows.
 
 ## Plan
 
-Steps 1 to 7 are done. Anything in a later step is out of scope until we reach it.
+Steps 1 to 8 are done. Anything in a later step is out of scope until we reach it.
 
 1. **Setup:** docs, repository, build, then automatic checks.
 2. **First version, "where did my time go":**
@@ -33,10 +34,11 @@ Steps 1 to 7 are done. Anything in a later step is out of scope until we reach i
 5. **Categories (0.5.0):** time grouped into Work, Learning and others, by rules the user can change.
 6. **Editing and search (0.6.0):** fix entries, delete time, label time away, and find anything with simple words.
 7. **Export and backup (0.7.0):** CSV and JSON files, daily backups and restore.
-8. **AI summaries, "what did I do":** written automatically from activity and screenshots, with an off switch and a redo button.
-9. **More from ActivityWatch:** the remaining useful extras.
-10. **Native app:** the finished browser design, rebuilt for Windows.
-11. **Release:** installer, code signing, license, and support for more PCs.
+8. **Titles, year and trend (0.9.0):** the most used window titles, a year at a time, and a comparison with the period before.
+9. **AI summaries, "what did I do":** written automatically from activity and screenshots, with an off switch and a redo button.
+10. **More from ActivityWatch:** the remaining useful extras.
+11. **Native app:** the finished browser design, rebuilt for Windows.
+12. **Release:** installer, code signing, license, and support for more PCs.
 
 **Out of scope:** custom queries, experimental charts, sync, Mac, Linux and Android.
 

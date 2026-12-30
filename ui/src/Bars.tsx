@@ -11,6 +11,8 @@ export interface Bar {
 interface Props {
   title: string;
   bars: Bar[];
+  /** Leaves more room for long names. */
+  hasLongNames?: boolean;
   /** The time that counts as 100%. */
   whole: number;
 }
@@ -20,10 +22,10 @@ function formatShare(share: number): string {
 }
 
 /** Durations drawn as horizontal bars, with their share of the whole. */
-export function Bars({ title, bars, whole }: Props) {
+export function Bars({ title, bars, whole, hasLongNames = false }: Props) {
   const longest = Math.max(...bars.map(({ total }) => total));
   return (
-    <table className="bars">
+    <table className={hasLongNames ? "bars long" : "bars"}>
       <caption>{title}</caption>
       <tbody>
         {bars.map(({ key, name, color, total }) => (

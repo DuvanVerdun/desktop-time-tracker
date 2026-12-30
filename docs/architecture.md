@@ -77,7 +77,9 @@ All take effect with the next sample. A title filter is a word: a window is drop
 
 ## Totals
 
-Time away doesn't count, and watching does. Days start at midnight and weeks on Monday. The page shows the 10 most used apps and websites and adds up the rest as "Other". Those under a minute are never listed.
+Time away doesn't count, and watching does. Days start at midnight and weeks on Monday. The page shows the 10 most used apps and websites and adds up the rest as "Other". Those under a minute are never listed. Below are the 10 most used window titles.
+
+The trend compares the active time with the period before. While a period is not over, it is compared with the same part of the one before, such as yesterday until this time. If tracking started after that period did, nothing is compared.
 
 ## Import from ActivityWatch
 
@@ -110,7 +112,8 @@ The tray menu adds or removes the program in the current user's `Run` list in th
 | Request | Job |
 |---|---|
 | `GET /api/timeline?from=&to=` | Blocks between two times, with AFK and watching time already applied |
-| `GET /api/totals?from=&to=` | Active time per category, app and website between two times |
+| `GET /api/totals?from=&to=` | Active time per category, app and website between two times, and the most used titles |
+| `GET /api/active-time?from=&to=` | Only the sum, for the trend |
 | `POST /api/import-activitywatch` | Import from ActivityWatch |
 | `GET /api/status` | What is recorded now, and whether the add-on works |
 | `PUT /api/paused` | Pause or resume |

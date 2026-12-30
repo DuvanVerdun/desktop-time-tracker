@@ -2,6 +2,12 @@
 
 What changed for the user in each version, newest first. The rules are in [Development](docs/development.md#versions).
 
+## 0.9.0 (2026-12-30)
+
+- Added: the 10 most used window titles, in "Overview".
+- Added: "Year", next to "Day", "Week" and "Month".
+- Added: how much more or less active time there was than in the period before.
+
 ## 0.8.0 (2026-12-30)
 
 - Added: a "Paused" reminder with a "Resume" button on every tab, while tracking is paused.

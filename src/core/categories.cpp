@@ -29,6 +29,24 @@ std::optional<RuleKind> to_rule_kind(std::string_view text) {
     return static_cast<RuleKind>(std::distance(kRuleKinds.begin(), found));
 }
 
+CategoryRule guess_rule(std::string_view text, std::span<const std::string> apps) {
+    const std::string folded = fold_case(text);
+    const std::string name = fold_case(app_name(text));
+    const auto app = std::ranges::find_if(
+        apps, [&](const std::string& known) { return fold_case(app_name(known)) == name; });
+    if (app != apps.end() || folded.ends_with(".exe")) {
+        return {.kind = RuleKind::App, .value = app_name(app == apps.end() ? text : *app)};
+    }
+    const bool is_site = text.find_first_of(".:") != std::string_view::npos &&
+                         text.find(' ') == std::string_view::npos;
+    if (is_site) {
+        const bool has_scheme = text.find("://") != std::string_view::npos;
+        return {.kind = RuleKind::Website,
+                .value = website_of((has_scheme ? "" : "https://") + std::string(text))};
+    }
+    return {.kind = RuleKind::Title, .value = std::string(text)};
+}
+
 Categorizer::Categorizer(std::span<const Category> categories)
     : rules_{{RuleKind::App, {}}, {RuleKind::Website, {}}, {RuleKind::Title, {}}} {
     for (const Category& category : categories) {

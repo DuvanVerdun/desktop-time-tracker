@@ -1,9 +1,17 @@
 import { AddOn } from "./AddOn";
-import { excludeApp, includeApp, setCountVideos, setTitleFilters, type Status } from "./api";
+import {
+  excludeApp,
+  includeApp,
+  setCountVideos,
+  setPaused,
+  setTitleFilters,
+  type Status,
+} from "./api";
 import { Backups } from "./Backups";
 import { CountVideos } from "./CountVideos";
 import { Export } from "./Export";
 import { ImportActivityWatch } from "./ImportActivityWatch";
+import { PauseTracking } from "./Pause";
 import { ThemePicker } from "./ThemePicker";
 import { WordList } from "./WordList";
 
@@ -16,6 +24,12 @@ interface Props {
 export function Settings({ status, onChange }: Props) {
   return (
     <>
+      <PauseTracking
+        paused={status.paused}
+        onChange={(paused) => {
+          onChange(setPaused(paused));
+        }}
+      />
       <ThemePicker />
       <CountVideos
         counts={status.countVideos}

@@ -3,12 +3,13 @@ import { getCategories, getStatus, setPaused, type SearchResult } from "./api";
 import { placeOf } from "./apps";
 import { CategoriesTab } from "./CategoriesTab";
 import type { Selection } from "./lanes";
+import { PausedReminder } from "./Pause";
 import { PeriodPicker } from "./PeriodPicker";
 import { SearchResults } from "./SearchResults";
 import { Settings } from "./Settings";
 import { dayRange, describePeriod, periodRange, type Period } from "./time";
 import { TimelineTab } from "./TimelineTab";
-import { TotalsTab } from "./TotalsTab";
+import { OverviewTab } from "./OverviewTab";
 import { useDebounced } from "./useDebounced";
 import { describeProblem, useLive } from "./useLive";
 import { TABS, useTab } from "./useTab";
@@ -53,7 +54,7 @@ export function App() {
   const shownPeriod = tab === "Timeline" ? "day" : period;
   const range = periodRange(moment ?? today.start, shownPeriod);
   const day = dayRange(moment ?? today.start);
-  const showsTime = tab === "Daily Totals" || tab === "Timeline";
+  const showsTime = tab === "Overview" || tab === "Timeline";
   const notice = problem ?? error;
 
   return (
@@ -83,15 +84,12 @@ export function App() {
             setWords(event.target.value);
           }}
         />
-        {status && (
-          <button
-            className={status.paused ? "paused" : ""}
-            onClick={() => {
-              change(setPaused(!status.paused));
+        {status?.paused && (
+          <PausedReminder
+            onResume={() => {
+              change(setPaused(false));
             }}
-          >
-            {status.paused ? "▶ Resume tracking" : "⏸ Pause tracking"}
-          </button>
+          />
         )}
       </nav>
       {notice && (
@@ -99,7 +97,6 @@ export function App() {
           {notice}
         </p>
       )}
-      {status?.paused && <p className="notice">Tracking is paused. Nothing is being recorded.</p>}
       {query ? (
         <>
           <h1>Search</h1>
@@ -107,7 +104,6 @@ export function App() {
         </>
       ) : (
         <>
-          {" "}
           <header className="top">
             <h1>{showsTime ? describePeriod(range, shownPeriod) : tab}</h1>
             {showsTime && (
@@ -120,8 +116,8 @@ export function App() {
               />
             )}
           </header>
-          {!error && tab === "Daily Totals" && (
-            <TotalsTab range={range} categories={categories ?? []} />
+          {!error && tab === "Overview" && (
+            <OverviewTab range={range} categories={categories ?? []} />
           )}
           {!error && tab === "Timeline" && (
             <TimelineTab
@@ -138,7 +134,7 @@ export function App() {
           )}
           {tab === "Settings" && status && <Settings status={status} onChange={change} />}
         </>
-      )}{" "}
+      )}
     </main>
   );
 }

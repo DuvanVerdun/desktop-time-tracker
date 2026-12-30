@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   dayRange,
   describePeriod,
@@ -14,6 +14,14 @@ import {
 } from "./time";
 
 const noon = new Date(2026, 0, 31, 12).getTime();
+
+beforeEach(() => {
+  vi.useFakeTimers({ now: noon });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe("days", () => {
   test("go from midnight to midnight, also into the next month", () => {
@@ -56,8 +64,8 @@ test("a week goes from Monday to Sunday, and a month from its first day", () => 
     start: new Date(2026, 1, 23).getTime(),
     end: new Date(2026, 2, 2).getTime(),
   });
-  expect(describePeriod(week, "week")).toBe("23 February to 1 March");
-  expect(describePeriod(periodRange(sunday, "week", 1), "week")).toBe("2 to 8 March");
+  expect(describePeriod(week, "week")).toBe("Feb 23 – Mar 1");
+  expect(describePeriod(periodRange(sunday, "week", 1), "week")).toBe("Mar 2 – 8");
 
   const lastMonth = periodRange(sunday, "month", -1);
   expect(lastMonth.end).toBe(new Date(2026, 2, 1).getTime());
@@ -71,5 +79,19 @@ test("reads a time of a day, where the last midnight is its end", () => {
   expect(readTime(day, "00:00")).toBe(day.start);
   expect(readTime(day, "00:00:00", true)).toBe(day.end);
   expect(readTime(day, "")).toBeNull();
-  expect(formatMoment(noon)).toBe("31 Jan, 12:00");
+  expect(formatMoment(noon)).toBe("Jan 31, 12:00");
+});
+
+test("shows the year only for past years", () => {
+  const newYear = new Date(2026, 0, 1).getTime();
+  const day = dayRange(newYear);
+  const week = periodRange(newYear, "week");
+  expect(describePeriod(day, "day")).toBe("Thursday, January 1");
+  expect(describePeriod(week, "week")).toBe("Dec 29, 2025 – Jan 4, 2026");
+  expect(describePeriod(periodRange(newYear, "week", -1), "week")).toBe("Dec 22 – 28, 2025");
+  expect(describePeriod(dayRange(newYear, -1), "day")).toBe("Wednesday, December 31, 2025");
+  expect(formatMoment(newYear - MINUTE)).toBe("Dec 31, 2025, 23:59");
+
+  vi.setSystemTime(new Date(2025, 11, 30));
+  expect(describePeriod(week, "week")).toBe("Dec 29 – Jan 4");
 });

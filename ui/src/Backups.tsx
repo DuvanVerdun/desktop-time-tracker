@@ -1,16 +1,13 @@
 import { useState } from "react";
 import { getBackups, restoreBackup } from "./api";
+import { dayRange, describePeriod } from "./time";
 import { useLive } from "./useLive";
 
 const BEFORE_RESTORE = "before-restore";
 
 function describeBackup(name: string): string {
   if (name === BEFORE_RESTORE) return "Before the last restore";
-  return new Date(`${name}T12:00`).toLocaleDateString("en-GB", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  });
+  return describePeriod(dayRange(new Date(`${name}T12:00`).getTime()), "day");
 }
 
 interface Props {

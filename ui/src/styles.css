@@ -132,7 +132,18 @@ button:disabled {
 }
 
 .paused {
-  border-color: var(--series-2);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 3px 2px 12px;
+  border: 1px solid var(--series-2);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--series-2) 14%, var(--surface));
+  font-weight: 600;
+}
+
+.paused button {
+  padding: 2px 12px;
 }
 
 .notice {

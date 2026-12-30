@@ -23,7 +23,7 @@ function toBar(place: PlaceTotal): Bar {
 }
 
 /** The tab that shows how long each category, app and website was used. */
-export function TotalsTab({ range, categories }: Props) {
+export function OverviewTab({ range, categories }: Props) {
   const { start, end } = range;
   const { data, error } = useLive(useCallback(() => getTotals(start, end), [start, end]));
   const [showAll, setShowAll] = useState(false);

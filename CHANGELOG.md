@@ -2,6 +2,14 @@
 
 What changed for the user in each version, newest first. The rules are in [Development](docs/development.md#versions).
 
+## 0.8.0 (2026-12-30)
+
+- Added: a "Paused" reminder with a "Resume" button on every tab, while tracking is paused.
+- Changed: "Daily Totals" is now "Overview".
+- Changed: pausing moved to Settings.
+- Changed: dates look like "Wednesday, December 30" and "Dec 28 – Jan 3". Past years show the year.
+- Changed: the "Today" button says "This week" or "This month" when that is what it opens.
+
 ## 0.7.1 (2026-12-30)
 
 - Fixed: choosing the light or dark theme works when Windows uses the other one.

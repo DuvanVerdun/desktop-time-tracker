@@ -79,7 +79,7 @@ All take effect with the next sample. A title filter is a word: a window is drop
 
 ## Totals
 
-Time away doesn't count, and watching does. Days start at midnight and weeks on Monday, unless the user chooses another hour or Sunday. Months and years follow the same hour. The page shows the most used apps and websites and adds up the rest as "Other". Those under a minute are never listed. A switch shows the most used window titles instead.
+Time away doesn't count, and watching does. Days start at midnight and weeks on Monday, unless the user chooses another hour or Sunday. Months and years follow the same hour. The page lists the most used apps, websites and window titles apart. A browser counts as one app, with all its websites. Apps that are not listed are added up as "Other", and nothing under a minute is listed.
 
 The trend compares the active time with the period before. While a period is not over, it is compared with the same part of the one before, such as yesterday until this time. If tracking started after that period did, nothing is compared.
 

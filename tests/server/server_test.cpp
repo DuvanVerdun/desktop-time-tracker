@@ -190,11 +190,10 @@ TEST_F(ServerTest, ChangesCategories) {
     EXPECT_EQ(status_of(send("/api/categories", R"({"name": " "})")), 400);
     EXPECT_EQ(status_of(client.Put(path, R"({"name": "sport"})", "application/json")), 200);
 
-    send(rules.c_str(), R"({"kind": "website", "value": "https://www.Goal.com/a?b"})");
+    send(rules.c_str(), R"({"value": "https://www.Goal.com/a?b"})");
     const json changed = database.categories().back().rules.at(0).value;
     EXPECT_EQ(changed, "goal.com");
-    for (const char* body :
-         {"{}", R"({"kind": "x", "value": "a"})", R"({"kind": "title", "value": " "})"}) {
+    for (const char* body : {"{}", R"({"value": " "})"}) {
         EXPECT_EQ(status_of(send(rules.c_str(), body)), 400) << body;
     }
 

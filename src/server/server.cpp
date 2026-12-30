@@ -78,11 +78,6 @@ json to_json(const core::Category& category) {
     return {{"id", category.id}, {"name", category.name}, {"rules", std::move(rules)}};
 }
 
-/// Lets people write a site in any form, such as `https://www.example.com/page`.
-std::string to_website(const std::string& text) {
-    return core::website_of(text.find("://") == std::string::npos ? "https://" + text : text);
-}
-
 /// Reads a text of a JSON request, or returns nothing if it is missing or empty.
 std::optional<std::string> read_text(const httplib::Request& request, const char* name) {
     const json body = json::parse(request.body, nullptr, false);
@@ -554,17 +549,22 @@ class Server::Implementation {
     }
 
     void add_rule(const httplib::Request& request, httplib::Response& response) {
-        const auto kind = core::to_rule_kind(read_text(request, "kind").value_or(""));
-        std::string value = read_text(request, "value").value_or("");
-        if (kind == core::RuleKind::Website) {
-            value = to_website(value);
+        std::vector<std::string> apps = database_->recorded_apps();
+        for (const core::Category& category : database_->categories()) {
+            for (const core::CategoryRule& rule : category.rules) {
+                if (rule.kind == core::RuleKind::App) {
+                    apps.push_back(rule.value);
+                }
+            }
         }
-        if (!kind || value.empty()) {
+        const core::CategoryRule rule =
+            core::guess_rule(read_text(request, "value").value_or(""), apps);
+        if (rule.value.empty()) {
             refuse(response, httplib::StatusCode::BadRequest_400,
-                   "Send a kind (app, website or title) and a value.");
+                   "Write an app, a site or a word.");
             return;
         }
-        database_->add_rule(read_id(request), *kind, value);
+        database_->add_rule(read_id(request), rule.kind, rule.value);
         give_categories(response);
     }
 

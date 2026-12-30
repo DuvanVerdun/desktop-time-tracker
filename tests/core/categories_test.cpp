@@ -28,6 +28,23 @@ CategoryId category_of(const Window& window) {
     return Categorizer(categories()).category_of(window);
 }
 
+TEST(CategoriesTest, GuessesWhatATextMeans) {
+    const std::vector<std::string> apps{"Code.exe", "Spotify"};
+    const auto guess = [&](const char* text) {
+        const CategoryRule rule = guess_rule(text, apps);
+        return std::string(to_text(rule.kind)) + ' ' + rule.value;
+    };
+
+    EXPECT_EQ(guess("vs code"), "app VS Code");
+    EXPECT_EQ(guess("code"), "app VS Code");
+    EXPECT_EQ(guess("spotify"), "app Spotify");
+    EXPECT_EQ(guess("game.exe"), "app Game");
+    EXPECT_EQ(guess("https://www.Example.com/page"), "website example.com");
+    EXPECT_EQ(guess("localhost:8000"), "website localhost:8000");
+    EXPECT_EQ(guess("tutorial"), "title tutorial");
+    EXPECT_EQ(guess("vol. 2"), "title vol. 2");
+}
+
 TEST(CategoriesTest, MatchesAppsByAnyOfTheirNames) {
     EXPECT_EQ(category_of({.app = "Code.exe"}), kWork);
     EXPECT_EQ(category_of({.app = "Tool.EXE"}), kWork);

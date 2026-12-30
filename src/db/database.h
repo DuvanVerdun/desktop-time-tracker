@@ -65,6 +65,9 @@ class Database : public core::EntryStore {
     /// Replaces the words that keep a window from being saved.
     void set_title_filters(std::span<const std::string> words);
 
+    /// Returns every app that was ever recorded.
+    [[nodiscard]] std::vector<std::string> recorded_apps() const;
+
     /// Returns the categories and their rules, in the order they were made.
     [[nodiscard]] std::vector<core::Category> categories() const;
 

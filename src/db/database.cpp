@@ -307,6 +307,10 @@ void Database::set_title_filters(std::span<const std::string> words) {
     transaction.commit();
 }
 
+std::vector<std::string> Database::recorded_apps() const {
+    return texts("SELECT DISTINCT app FROM window_entries ORDER BY app");
+}
+
 std::vector<core::Category> Database::categories() const {
     Statement rows(connection_.get(),
                    "SELECT c.id, c.name, r.id, r.kind, r.value FROM categories c "

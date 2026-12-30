@@ -2,6 +2,12 @@
 
 What changed for the user in each version, newest first. The rules are in [Development](docs/development.md#versions).
 
+## 0.7.1 (2026-12-30)
+
+- Fixed: choosing the light or dark theme works when Windows uses the other one.
+- Fixed: the page no longer moves sideways when changing tabs.
+- Changed: "Daily Totals" doesn't list apps and websites under a minute. Their time is part of "Other".
+
 ## 0.7.0 (2026-12-29)
 
 - Added: save everything as a CSV file for Excel, or as JSON, in Settings.

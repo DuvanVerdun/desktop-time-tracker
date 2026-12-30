@@ -264,6 +264,28 @@ test("explains how to install the add-on until it works", async () => {
   await screen.findByText(/The Chrome add-on is working/);
 });
 
+test("puts apps under a minute in Other, and hides Other under a minute", async () => {
+  const place = { website: "", app: "a.exe" };
+  totals = [
+    { ...place, name: "Long", total: HOUR },
+    { ...place, app: "b.exe", name: "Short", total: 40_000 },
+    { ...place, app: "c.exe", name: "Shorter", total: 30_000 },
+  ];
+  const { unmount } = render(<App />);
+  const table = await screen.findByRole("table", { name: "Apps and websites" });
+  expect(
+    within(table)
+      .getAllByRole("row")
+      .map((row) => row.textContent),
+  ).toEqual(["Long1h 0m98%", "Other1m 10s2%"]);
+  unmount();
+
+  totals = totals.slice(0, 2);
+  render(<App />);
+  const shorter = await screen.findByRole("table", { name: "Apps and websites" });
+  expect(within(shorter).getAllByRole("row")).toHaveLength(1);
+});
+
 test("shows the time of each category", async () => {
   render(<App />);
   expect((await screen.findByRole("row", { name: /Work/ })).textContent).toBe("Work3h 0m75%");

@@ -136,6 +136,7 @@ function open(tab: string) {
 async function openRows() {
   open("Timeline");
   fireEvent.click(await screen.findByRole("button", { name: "By app" }));
+  fireEvent.click(screen.getByRole("button", { name: "Rows" }));
 }
 
 async function openSettings(section: string) {
@@ -147,7 +148,8 @@ test("shows the time of each app", async () => {
   render(<App />);
   const row = await screen.findByRole("row", { name: /Editor/ });
   expect(row.textContent).toBe("Editor3h 0m75%");
-  expect(screen.getByRole("region", { name: "Totals" }).textContent).toContain("Active4h 0m");
+  expect(screen.getByLabelText("Total active time").textContent).toBe("4h 0m");
+  expect(screen.getByRole("region", { name: "Totals" }).textContent).toContain("Work75%");
 });
 
 test("shows the first apps and the rest as Other", async () => {
@@ -219,11 +221,13 @@ test("pointing at a category fades the others in every picture", async () => {
 test("compares with the period before", async () => {
   before = 3 * HOUR;
   render(<App />);
-  await screen.findByText("↑ 1h 0m more than yesterday at this time");
+  const more = await screen.findByText("more than yesterday at this time");
+  expect(more.parentElement?.textContent).toContain("↑ 1h 0m");
 
   before = 5 * HOUR;
   fireEvent.click(screen.getByRole("button", { name: "Previous day" }));
-  await screen.findByText("↓ 1h 0m less than the day before");
+  const less = await screen.findByText("less than the day before");
+  expect(less.parentElement?.textContent).toContain("↓ 1h 0m");
   const { start, end } = dayRange(today, -2);
   expect(calls).toContain(`GET /api/active-time?from=${String(start)}&to=${String(end)}`);
 });
@@ -233,8 +237,8 @@ test("compares nothing if the period before was not tracked", async () => {
   await waitFor(() => {
     expect(calls.some((call) => call.includes("active-time"))).toBe(true);
   });
-  await screen.findByText("Active");
-  expect(screen.queryByText(/than|Same as/)).toBeNull();
+  await screen.findByLabelText("Total active time");
+  expect(screen.queryByText(/ than |^Same$/)).toBeNull();
 });
 
 test("remembers the chosen theme", () => {
@@ -277,6 +281,40 @@ test("shows a day as sessions, starting with the longest", async () => {
   fireEvent.click(within(day).getByRole("button", { name: /^Away/ }));
   expect(details.textContent).toContain("02:00 – 03:00");
   expect(within(details).getByRole("textbox", { name: "What you did" })).toBeTruthy();
+});
+
+test("lists the apps in order, with short visits in a group that opens", async () => {
+  const [work] = blocks;
+  if (!work?.window) throw new Error("There is no work.");
+  const { window } = work;
+  const short = ["Chat", "Mail"].map((name, index) => ({
+    ...work,
+    window: { ...window, app: name, name, title: "" },
+    start: work.end + index * 60_000,
+    end: work.end + (index + 1) * 60_000,
+  }));
+  blocks = [work, ...short];
+  open("Timeline");
+  fireEvent.click(await screen.findByRole("button", { name: "By app" }));
+  const list = screen.getByRole("region", { name: "Apps in order" });
+  const lines = () =>
+    within(list)
+      .getAllByRole("button")
+      .map((line) => line.textContent);
+  expect(lines()).toEqual(["01:00Editornotes1h 0m", "02:002 quick switchesChat, Mail2m 0s"]);
+
+  fireEvent.click(within(list).getByRole("button", { name: /quick switches/ }));
+  expect(lines().slice(2)).toEqual(["02:00Chat1m 0s", "02:01Mail1m 0s"]);
+  fireEvent.click(within(list).getByRole("button", { name: /02:01.*Mail/ }));
+  expect(screen.getByRole("region", { name: "Details" }).textContent).toContain("02:01:00");
+});
+
+test("shows every app in one row", async () => {
+  open("Timeline");
+  fireEvent.click(await screen.findByRole("button", { name: "By app" }));
+  fireEvent.click(screen.getByRole("button", { name: "One row" }));
+  fireEvent.click(screen.getByRole("button", { name: /^Player/ }));
+  expect(screen.getByRole("region", { name: "Details" }).textContent).toContain("Player");
 });
 
 test("switches between light and dark", () => {

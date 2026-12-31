@@ -124,7 +124,9 @@ export function App() {
         ) : (
           <>
             <header className="top">
-              <h1>{showsTime ? describePeriod(range, shownPeriod) : tab}</h1>
+              <h1 className={tab === "Overview" ? "small" : undefined}>
+                {showsTime ? describePeriod(range, shownPeriod) : tab}
+              </h1>
               {showsTime && (
                 <PeriodPicker
                   range={range}

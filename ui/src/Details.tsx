@@ -14,7 +14,8 @@ interface Props {
   filters: string[];
   onExclude: (app: string) => void;
   onFilter: (website: string) => void;
-  onClose: () => void;
+  /** Without it, the details stay open. */
+  onClose?: (() => void) | undefined;
   /** Ways to change the block. */
   children: ReactNode;
 }
@@ -70,9 +71,11 @@ export function Details({
               : `Stop tracking this ${window.website ? "website" : "app"}`}
           </button>
         )}
-        <button aria-label="Close details" onClick={onClose}>
-          ✕
-        </button>
+        {onClose && (
+          <button aria-label="Close details" onClick={onClose}>
+            ✕
+          </button>
+        )}
       </header>
       {window && (
         <ul>

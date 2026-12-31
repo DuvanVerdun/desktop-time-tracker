@@ -1,6 +1,7 @@
 import type { Block, Window } from "../api";
 import { HOUR, MINUTE } from "../time";
 
+const SECOND = 1000;
 const FIRST_HOUR = 8;
 const DAYS_OF_HISTORY = 420;
 
@@ -12,6 +13,8 @@ interface Step {
   doing: (keyof typeof ACTIVITIES)[];
   label?: string;
   watching?: boolean;
+  /** Goes from one thing to the next in a minute or less. */
+  isRestless?: boolean;
 }
 
 function app(name: string, program: string, titles: string[]): Activity {
@@ -46,11 +49,14 @@ const WEEKDAY: Step[] = [
   { minutes: 15, doing: [], label: "Coffee" },
   { minutes: 70, doing: ["code", "code", "docs", "terminal"] },
   { minutes: 30, doing: ["meeting"] },
+  { minutes: 7, doing: ["chat", "mail", "github", "claude"], isRestless: true },
   { minutes: 50, doing: [], label: "Lunch" },
   { minutes: 50, doing: ["course", "course", "notes"] },
   { minutes: 70, doing: ["figma", "figma", "claude", "chat"] },
   { minutes: 20, doing: [] },
-  { minutes: 80, doing: ["code", "code", "github", "chat"] },
+  { minutes: 45, doing: ["code", "code", "github", "chat"] },
+  { minutes: 6, doing: ["terminal", "code", "claude", "docs"], isRestless: true },
+  { minutes: 35, doing: ["code", "code", "github"] },
   { minutes: 25, doing: ["files", "news", "mail"] },
   { minutes: 70, doing: [], label: "Dinner" },
   { minutes: 60, doing: ["video", "video", "music"], watching: true },
@@ -94,10 +100,15 @@ export function inventDay(midnight: number): Block[] {
   const isWeekend = day !== today && (weekday === 0 || weekday === 6);
   const blocks: Block[] = [];
   let time = midnight + FIRST_HOUR * HOUR + Math.floor(random() * 70) * MINUTE;
-  for (const { minutes, doing, label = "", watching = false } of isWeekend ? WEEKEND : WEEKDAY) {
+  for (const { minutes, doing, label = "", watching = false, isRestless = false } of isWeekend
+    ? WEEKEND
+    : WEEKDAY) {
     const stepEnd = time + Math.round(minutes * (0.65 + random() * 0.7)) * MINUTE;
     while (time < stepEnd) {
-      const length = doing.length > 0 ? Math.round(3 + random() * 18) * MINUTE : stepEnd - time;
+      const length =
+        doing.length > 0
+          ? Math.round(isRestless ? 15 + random() * 60 : (3 + random() * 18) * 60) * SECOND
+          : stepEnd - time;
       const end = Math.min(time + length, stepEnd);
       const { titles = [], ...place } = doing.length > 0 ? ACTIVITIES[pick(doing, random)] : {};
       const window =

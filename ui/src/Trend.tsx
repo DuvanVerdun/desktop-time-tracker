@@ -20,7 +20,7 @@ interface Props {
 }
 
 /**
- * Tells if there was more or less active time than in the period before. A period that is not
+ * A card that tells if there was more or less active time than in the period before. A period that is not
  * over is compared with the same part of the one before.
  */
 export function Trend({ range, period, calendar, active }: Props) {
@@ -37,11 +37,15 @@ export function Trend({ range, period, calendar, active }: Props) {
   if (before === null || before.total === null) return null;
   const difference = active - before.total;
   const other = before.isOver ? `the ${period} before` : SO_FAR[period];
-  if (Math.abs(difference) < MINUTE) return <span className="trend">Same as {other}</span>;
+  const isSame = Math.abs(difference) < MINUTE;
   return (
-    <span className="trend">
-      {difference > 0 ? "↑" : "↓"} {formatDuration(Math.abs(difference))}{" "}
-      {difference > 0 ? "more" : "less"} than {other}
-    </span>
+    <div className="card">
+      <dt>
+        {isSame ? "as" : difference > 0 ? "more than" : "less than"} {other}
+      </dt>
+      <dd>
+        {isSame ? "Same" : `${difference > 0 ? "↑" : "↓"} ${formatDuration(Math.abs(difference))}`}
+      </dd>
+    </div>
   );
 }

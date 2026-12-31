@@ -8,6 +8,7 @@ import { Rows } from "./Rows";
 import { Split } from "./Split";
 import { formatDuration, type Range } from "./time";
 import { columnOf, toWeeks } from "./weeks";
+import { WaveNote } from "./WaveNote";
 
 const LOOKS = ["Calendar", "Wave", "Weeks"] as const;
 const DAYS_BETWEEN_DATES = 7;
@@ -59,9 +60,11 @@ export function Month(props: Props) {
       {look === "Wave" && (
         <>
           <DayWave days={days} spotlight={spotlight} onPoint={point} onDay={onPart} />
-          <p className="when">
-            {pointed ? describe(pointed, categories) : "Each bar is a day. Taller means more time."}
-          </p>
+          {pointed ? (
+            <DayNote day={pointed} categories={categories} />
+          ) : (
+            <p className="when">Each bar is a day. Taller means more time.</p>
+          )}
         </>
       )}
       {look === "Calendar" && (
@@ -206,13 +209,17 @@ function DayFacts({
   );
 }
 
-function describe(day: Part, categories: Category[]): string {
+function DayNote({ day, categories }: { day: Part; categories: Category[] }) {
   const [main] = day.categories.toSorted((a, b) => b.total - a.total);
-  return [
-    partName(day, "month"),
-    formatDuration(day.total),
-    `mostly ${categoryName(categories, main?.id ?? 0)}`,
-  ].join("  ·  ");
+  const category = main?.id ?? 0;
+  return (
+    <WaveNote
+      category={category}
+      name={`Mostly ${categoryName(categories, category)}`}
+      total={day.total}
+      when={partName(day, "month")}
+    />
+  );
 }
 
 function weekName({ start, end }: Range): string {

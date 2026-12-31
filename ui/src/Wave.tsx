@@ -1,14 +1,15 @@
 import { useMemo, useState } from "react";
 import type { Block, Category } from "./api";
-import { placeName } from "./apps";
 import { categoryColor, categoryName } from "./categories";
 import { partName } from "./facts";
 import type { Part } from "./parts";
-import type { Session } from "./sessions";
+import { mainPlaces, type Session } from "./sessions";
 import { formatDuration, formatTime, HOUR, MINUTE, type Range } from "./time";
 import { busyHours, toWave } from "./waveBars";
+import { WaveNote } from "./WaveNote";
 
 const HOURS_BETWEEN_TIMES = 2;
+const PLACES_NAMED = 3;
 const SHORTEST_NAMED_AWAY = 30 * MINUTE;
 
 interface Props {
@@ -21,16 +22,6 @@ interface Props {
   /** Null when a day is already shown. */
   onDay: ((day: Range) => void) | null;
   onBlock: (block: Block) => void;
-}
-
-function describe(run: Session, categories: Category[]): string {
-  const places = new Set(run.blocks.map(({ window }) => window && placeName(window)));
-  return [
-    categoryName(categories, run.category ?? 0),
-    formatDuration(run.end - run.start),
-    `${formatTime(run.start)} – ${formatTime(run.end)}`,
-    [...places].slice(0, 3).join(", "),
-  ].join("  ·  ");
 }
 
 /** Each day as a sound wave. Tall parts are long stretches, low ones are quick switches. */
@@ -133,11 +124,17 @@ export function Wave({ days, blocks, categories, spotlight, onDay, onBlock }: Pr
         </div>
         {isWeek && <span />}
       </div>
-      <p className="when">
-        {pointed
-          ? describe(pointed, categories)
-          : "Taller means longer without switching. The thin line is time away."}
-      </p>
+      {pointed ? (
+        <WaveNote
+          category={pointed.category ?? 0}
+          name={categoryName(categories, pointed.category ?? 0)}
+          total={pointed.end - pointed.start}
+          when={`${formatTime(pointed.start)} – ${formatTime(pointed.end)}`}
+          places={mainPlaces(pointed.blocks, PLACES_NAMED).join(", ")}
+        />
+      ) : (
+        <p className="when">Taller means longer without switching. The thin line is time away.</p>
+      )}
     </section>
   );
 }

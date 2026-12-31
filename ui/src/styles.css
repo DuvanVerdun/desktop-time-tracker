@@ -755,9 +755,26 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   font-size: 15px;
 }
 
-.waves > .when {
+.waves > p {
   margin-top: 20px;
   min-height: 1.4em;
+}
+
+.card > .wave-note {
+  display: grid;
+  grid-template-columns: 170px 72px 120px minmax(0, 1fr);
+  gap: 4px 24px;
+}
+
+.wave-note > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wave-note strong {
+  color: var(--text);
+  font-weight: 600;
 }
 
 .wave-row {
@@ -1091,6 +1108,14 @@ h1.small {
   .rows-of-time button {
     grid-template-columns: 78px minmax(0, 1fr) 56px;
     gap: 10px;
+  }
+
+  .waves > p {
+    min-height: 3.2em;
+  }
+
+  .card > .wave-note {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 
   .wave em,

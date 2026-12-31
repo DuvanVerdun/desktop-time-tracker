@@ -82,15 +82,19 @@ export function longestSession(sessions: Session[]): Session | null {
 }
 
 /**
- * Names a session after its most used app or website, or what the user did while away. The second
- * most used one is named too if it took at least a minute.
+ * Names the most used apps and websites, longest first. Those used for less than a minute are left
+ * out, except the first.
  */
+export function mainPlaces(blocks: Block[], most: number): string[] {
+  return toLanes(blocks)
+    .slice(0, most)
+    .filter(({ total }, index) => index === 0 || total >= MINUTE)
+    .map(({ name }) => name);
+}
+
+/** Names a session after its two main apps and websites, or what the user did while away. */
 export function sessionTitle({ blocks, category }: Session): string {
   const label = blocks[0]?.label ?? "";
   if (category === null) return label === "" ? "Away" : label;
-  return toLanes(blocks)
-    .slice(0, 2)
-    .filter(({ total }, index) => index === 0 || total >= MINUTE)
-    .map(({ name }) => name)
-    .join(" and ");
+  return mainPlaces(blocks, 2).join(" and ");
 }

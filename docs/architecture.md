@@ -144,7 +144,7 @@ Any website open in the browser can try to reach a local server. Ours accepts co
 - The address remembers the open tab, and the open section of Settings.
 - It asks for the shown data again every 10 seconds.
 - Time spent watching is striped.
-- Blocks too small to see are joined into one mark. Zooming in separates them.
+- Very short visits share one line in "By app". A very short session is drawn long enough to fit its name, and the next one starts after it.
 - A color always means a category. Names are always shown, because apps of one category share its color.
 - `ui/src/sample` stands in for the tracker, with invented data. It is not part of the built app.
 

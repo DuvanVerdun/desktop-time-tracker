@@ -77,7 +77,7 @@ export function Details({
               <span className="when">{formatDuration(total)}</span>
             </li>
           ))}
-          {hidden > 0 && <li className="when">and {hidden} more. Zoom in to see them.</li>}
+          {hidden > 0 && <li className="when">and {hidden} more</li>}
         </ul>
       )}
       <div className="edit">{children}</div>

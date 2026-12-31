@@ -2,6 +2,11 @@
 
 What changed for the user in each version, newest first. The rules are in [Development](docs/development.md#versions).
 
+## 0.12.2 (2026-12-31)
+
+- Changed: pointing at "Active time" shows the category, the time, the hours and the apps in separate columns, with the most used apps first.
+- Fixed: a very short session in "Timeline" no longer covers the next one.
+
 ## 0.12.1 (2026-12-31)
 
 - Fixed: a session in "Timeline" is no longer named after an app or website you used for less than a minute.

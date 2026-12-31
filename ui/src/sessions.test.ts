@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Block } from "./api";
-import { longestSession, sessionTitle, toSessions } from "./sessions";
+import { longestSession, mainPlaces, sessionTitle, toSessions } from "./sessions";
 import { MINUTE } from "./time";
 
 const block = (from: number, to: number, category: number | null, name = "A"): Block => ({
@@ -66,4 +66,9 @@ test("a session is named after its most used apps, or its label", () => {
 test("a session is not named after something used for less than a minute", () => {
   const [session] = toSessions([block(0, 30, 1, "Editor"), block(30, 30.5, 1, "Search")]);
   expect(session && sessionTitle(session)).toBe("Editor");
+});
+
+test("the main places are the most used ones, not the first ones", () => {
+  const blocks = [block(0, 0.5, 1, "Lock"), block(1, 5, 1, "Mail"), block(5, 40, 1, "Videos")];
+  expect(mainPlaces(blocks, 3)).toEqual(["Videos", "Mail"]);
 });

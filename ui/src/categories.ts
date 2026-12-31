@@ -1,4 +1,4 @@
-import type { Category, RuleKind, Window } from "./api";
+import type { Category, PlaceTotal, RuleKind, Window } from "./api";
 
 const COLORS = 8;
 
@@ -35,4 +35,15 @@ export function findCategory(
     ...matches((value) => [app.toLowerCase(), name.toLowerCase()].includes(value), "app"),
   ];
   return best?.id ?? OTHER;
+}
+
+/** Returns the category that most of the time in some places belongs to. */
+export function mostlyIn(categories: Category[], places: PlaceTotal[]): number {
+  const totals = new Map<number, number>();
+  for (const place of places) {
+    const id = findCategory(categories, place);
+    totals.set(id, (totals.get(id) ?? 0) + place.total);
+  }
+  const [most] = [...totals].sort(([, a], [, b]) => b - a);
+  return most?.[0] ?? OTHER;
 }

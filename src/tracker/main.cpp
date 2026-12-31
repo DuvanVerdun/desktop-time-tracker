@@ -86,7 +86,7 @@ void open_timeline(int port) {
 
 void show_error(const std::wstring& problem, const std::exception& error) {
     const std::wstring message = problem + L"\n\n" + tracker::to_utf16(error.what());
-    MessageBoxW(nullptr, message.c_str(), L"Time Tracker", MB_OK | MB_ICONERROR);
+    MessageBoxW(nullptr, message.c_str(), L"DayScreen", MB_OK | MB_ICONERROR);
 }
 
 void set_start_with_windows(const tracker::Autostart& autostart, bool enabled) {

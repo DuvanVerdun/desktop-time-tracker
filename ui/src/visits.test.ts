@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import type { Block } from "./api";
 import { MINUTE } from "./time";
-import { groupShort, longestVisit, toVisits } from "./visits";
+import { findVisit, groupShort, longestVisit, toVisits } from "./visits";
 
 const block = (start: number, end: number, app: string | null, label = ""): Block => ({
   start: start * MINUTE,
@@ -57,4 +57,12 @@ test("the longest visit is never time away", () => {
   const visits = toVisits([block(0, 5, "a"), block(5, 12, "b"), block(12, 90, null)]);
   expect(longestVisit(visits)?.name).toBe("b");
   expect(longestVisit([])).toBeNull();
+});
+
+test("finds the visit to a place at some time", () => {
+  const visits = toVisits([block(0, 5, "a"), block(5, 12, "b"), block(12, 20, "a")]);
+  const at = (place: string, start: number) =>
+    findVisit(visits, { place, start: start * MINUTE, end: (start + 1) * MINUTE });
+  expect(at("a", 13)?.start).toBe(12 * MINUTE);
+  expect(at("b", 13)).toBeNull();
 });

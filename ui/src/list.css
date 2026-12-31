@@ -143,50 +143,6 @@
   padding-left: 32px;
 }
 
-.toolbar.views {
-  justify-content: space-between;
-}
-
-.rows.one {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.overview.wide {
-  margin-left: 0;
-}
-
-.lane.single {
-  height: 64px;
-}
-
-.lane.single .mark {
-  top: 6px;
-  height: 52px;
-  padding: 0 6px;
-  overflow: hidden;
-  border-right: 0;
-  border-radius: 4px;
-  color: var(--text);
-  background-color: color-mix(in srgb, var(--color) 24%, var(--surface));
-  box-shadow:
-    inset 3px 0 var(--color),
-    inset 0 0 0 1px color-mix(in srgb, var(--color) 40%, transparent);
-  font-size: 12.5px;
-  text-align: left;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.lane.single .mark.many {
-  background-image: repeating-linear-gradient(90deg, var(--color) 0 2px, transparent 2px 5px);
-}
-
-.lane.single .mark.still {
-  color: var(--muted);
-  background: none;
-  box-shadow: none;
-}
-
 .day-view .details header {
   flex-wrap: wrap;
   justify-content: flex-start;

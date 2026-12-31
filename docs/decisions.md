@@ -4,6 +4,9 @@ Newest first. To change a decision, add a new entry and mark the old one "Replac
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-31 | The Horizon design, chosen from four that were tried | Its sunset, logo and purpose tell the same story: looking back at the day. The reasons for each part are in [Design](design.md) |
+| 2026-12-31 | "By app" is a list in order, with the day as one strip above | It answers "what came next?". Rows made it hard to see which app a block belonged to. Trade-off: no zoom |
+| 2026-12-31 | The name shown is DayScreen, but folders and settings keep the old one | The name can still change, and the data must not move each time |
 | 2026-12-30 | The start of days and weeks is saved in the browser, like the theme | Only the page uses it, and what is recorded does not depend on it |
 | 2026-12-30 | Search shows totals, instead of a separate screen for reports | One place to ask "how long did I spend on this?" |
 | 2026-12-30 | One box adds anything to a category | Nobody should have to learn what a rule is. Trade-off: a new app counts as a word of titles until it was recorded |
@@ -22,7 +25,7 @@ Newest first. To change a decision, add a new entry and mark the old one "Replac
 | 2026-12-29 | Versions follow [Semantic Versioning](https://semver.org), and 1.0.0 is the first version we would give to other people | The most common standard: the number alone tells how big a change is |
 | 2026-12-29 | "Start with Windows" is a switch in the tray menu, off at first | The user decides, and it needs no installer or administrator rights |
 | 2026-12-28 | cpp-httplib for the server and nlohmann/json for its data | Small, popular, and only need their header files |
-| 2026-12-28 | One row per app in the timeline | Shows where the time went at a glance, without relying on colors |
+| 2026-12-28 | One row per app in the timeline. Replaced on 2026-12-31 | Shows where the time went at a glance, without relying on colors |
 | 2026-12-28 | Our own project, not a port of [ActivityWatch](https://github.com/ActivityWatch/activitywatch) or [Dayflow](https://github.com/JerryZLiu/Dayflow) | We learn from both, but want our own design and a simpler experience |
 | 2026-12-28 | C++20 for everything except the browser page | Native speed, direct access to Windows, and the owner wants to learn it |
 | 2026-12-28 | Browser page first, WinUI 3 later | Design changes show instantly in a browser; native screens are slow to iterate |

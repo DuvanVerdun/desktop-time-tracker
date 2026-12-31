@@ -2,6 +2,17 @@
 
 What changed for the user in each version, newest first. The rules are in [Development](docs/development.md#versions).
 
+## 0.12.0 (2026-12-31)
+
+- Added: a new look, in light and dark, with a sidebar and a new logo.
+- Added: "Overview" starts with your total time, and shows when you were active, the time of each category and how it was spread over the day, week, month or year.
+- Added: a month as a small calendar, a wave or weeks.
+- Added: websites have their own list in "Most used", next to apps and titles. A browser counts as one app.
+- Added: "Timeline" shows the day as a few sessions, with details next to them.
+- Changed: "By app" lists every app and website in order, with the whole day as one strip above. Very short visits share one line.
+- Changed: the app is called DayScreen for now. Your data stays where it was.
+- Removed: zoom in "Timeline".
+
 ## 0.11.0 (2026-12-30)
 
 - Added: choose when your day starts, for people who stay up late, and if weeks start on Monday or Sunday.

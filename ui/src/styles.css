@@ -128,7 +128,6 @@ button:disabled {
 .top,
 .line,
 .tabs,
-.toolbar,
 .details header {
   display: flex;
   flex-wrap: wrap;
@@ -280,78 +279,9 @@ button:disabled {
   min-width: 0;
 }
 
-.hint {
-  margin-right: auto;
-}
-
-.hint,
 .when,
 .card > p {
   color: var(--muted);
-}
-
-.overview {
-  position: relative;
-  height: 20px;
-  margin: 14px 0 12px 150px;
-  border-radius: 4px;
-  background: var(--page);
-  cursor: pointer;
-  overflow: hidden;
-}
-
-.overview span {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-}
-
-.activity {
-  background: var(--muted);
-  opacity: 0.6;
-  min-width: 1px;
-}
-
-.window {
-  box-sizing: border-box;
-  border: 2px solid var(--text);
-  border-radius: 4px;
-}
-
-.rows {
-  display: grid;
-  grid-template-columns: 150px minmax(0, 1fr);
-}
-
-.axis {
-  height: 24px;
-  position: relative;
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.tick {
-  position: absolute;
-  padding-left: 5px;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
-.grid {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 1px;
-  background: var(--line);
-}
-
-.name {
-  height: 32px;
-  line-height: 32px;
-  padding-right: 12px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .swatch {
@@ -363,75 +293,14 @@ button:disabled {
   margin-right: 8px;
 }
 
-.plot {
-  position: relative;
-  overflow: hidden;
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
-}
-
-.plot:active {
-  cursor: grabbing;
-}
-
-.lane {
-  position: relative;
-  height: 32px;
-  border-top: 1px solid var(--line);
-  box-sizing: border-box;
-}
-
-.mark {
-  position: absolute;
-  top: 5px;
-  height: 21px;
-  min-width: 3px;
-  padding: 0;
-  border: 0;
-  border-right: 1px solid var(--surface);
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.watching {
-  background-image: repeating-linear-gradient(
-    135deg,
-    transparent 0 5px,
-    light-dark(rgb(255 255 255 / 45%), rgb(0 0 0 / 35%)) 5px 9px
-  );
-}
-
 .tag {
   padding: 2px 8px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
 }
 
-.mark:hover {
-  filter: brightness(1.12);
-}
-
-.mark[aria-pressed="true"] {
-  outline: 2px solid var(--text);
-  outline-offset: 1px;
-}
-
 .more {
   margin-top: 12px;
-}
-
-.tip {
-  position: fixed;
-  z-index: 1;
-  max-width: 320px;
-  padding: 8px 12px;
-  border-radius: 14px;
-  color: var(--page);
-  background: var(--text);
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-  pointer-events: none;
 }
 
 .details h2 {
@@ -1091,7 +960,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 
 .rows-of-time button {
   display: grid;
-  grid-template-columns: 88px minmax(0, 1fr) 72px;
+  grid-template-columns: 88px minmax(0, 1fr) 80px;
   align-items: center;
   gap: 20px;
   width: 100%;

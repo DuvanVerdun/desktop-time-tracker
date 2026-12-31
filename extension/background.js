@@ -35,7 +35,7 @@ async function profileName() {
 async function showProblem(problem) {
   await chrome.action.setBadgeText({ text: problem ? "!" : "" });
   await chrome.action.setTitle({
-    title: problem ?? "Time Tracker is recording websites.",
+    title: problem ?? "DayScreen is recording websites.",
   });
 }
 
@@ -46,9 +46,9 @@ async function send() {
   });
   try {
     const { ok } = await fetch(TRACKER, { method: "PUT", body });
-    await showProblem(ok ? null : "Update Time Tracker to record websites.");
+    await showProblem(ok ? null : "Update DayScreen to record websites.");
   } catch {
-    await showProblem("Time Tracker is not running.");
+    await showProblem("DayScreen is not running.");
   }
 }
 

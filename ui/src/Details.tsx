@@ -14,13 +14,11 @@ interface Props {
   filters: string[];
   onExclude: (app: string) => void;
   onFilter: (website: string) => void;
-  /** Without it, the details stay open. */
-  onClose?: (() => void) | undefined;
   /** Ways to change the block. */
   children: ReactNode;
 }
 
-/** Everything about the block the user clicked. */
+/** Everything about the visit the user chose. */
 export function Details({
   mark,
   categories,
@@ -28,7 +26,6 @@ export function Details({
   filters,
   onExclude,
   onFilter,
-  onClose,
   children,
 }: Props) {
   const window = mark.blocks[0]?.window ?? null;
@@ -69,11 +66,6 @@ export function Details({
             {isExcluded
               ? "Not tracked anymore"
               : `Stop tracking this ${window.website ? "website" : "app"}`}
-          </button>
-        )}
-        {onClose && (
-          <button aria-label="Close details" onClick={onClose}>
-            ✕
           </button>
         )}
       </header>

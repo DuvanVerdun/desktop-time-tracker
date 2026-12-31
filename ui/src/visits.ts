@@ -1,13 +1,17 @@
 import type { Block } from "./api";
 import { placeName, placeOf } from "./apps";
 import type { Mark } from "./lanes";
+import type { Range } from "./time";
 
 const LONGEST_PAUSE = 1000;
 
-/** The time in one app or website before going to another one. */
-export interface Visit extends Mark {
-  /** Null while away. */
+/** An app or website at some time. The place is null for time away. */
+export interface Place extends Range {
   place: string | null;
+}
+
+/** The time in one app or website before going to another one. */
+export interface Visit extends Mark, Place {
   name: string;
 }
 
@@ -56,6 +60,13 @@ export function groupShort(visits: Visit[], shortest: number): Visit[][] {
     }
   }
   return groups;
+}
+
+/** Returns the first visit to a place at some time, or null if there is none left. */
+export function findVisit(visits: Visit[], { place, start, end }: Place): Visit | null {
+  return (
+    visits.find((visit) => visit.place === place && visit.start < end && visit.end > start) ?? null
+  );
 }
 
 /** Returns the longest visit to an app or website, or null if there is none. */

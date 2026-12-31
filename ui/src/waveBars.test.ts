@@ -30,8 +30,16 @@ test("busy hours fit every day", () => {
   const days = [0, 24].map((hour) => ({ start: hour * HOUR, end: (hour + 24) * HOUR }));
   const blocks = [
     block(8 * 60 + 20, 9 * 60, 1),
-    block(24 * 60 + 10 * 60, 24 * 60 + 11 * 60 + 5, 1),
+    block(24 * 60 + 10 * 60, 24 * 60 + 18 * 60 + 5, 1),
   ];
-  expect(busyHours(blocks, days)).toEqual({ start: 8 * HOUR, end: 12 * HOUR });
+  expect(busyHours(blocks, days)).toEqual({ start: 8 * HOUR, end: 19 * HOUR });
+  expect(busyHours([block(9 * 60, 9 * 60 + 20, 1)], days)).toEqual({
+    start: 9 * HOUR,
+    end: 17 * HOUR,
+  });
+  expect(busyHours([block(22 * 60, 23 * 60, 1)], days)).toEqual({
+    start: 16 * HOUR,
+    end: 24 * HOUR,
+  });
   expect(busyHours([], days)).toEqual({ start: 0, end: 24 * HOUR });
 });

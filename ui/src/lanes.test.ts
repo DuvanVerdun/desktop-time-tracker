@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Block } from "./api";
-import { titleTimes, toLanes, toMarks, toRuns } from "./lanes";
+import { titleTimes, toLanes, toRuns } from "./lanes";
 
 const block = (start: number, end: number, app: string | null, title = ""): Block => ({
   start,
@@ -36,22 +36,6 @@ test("a browser has one lane per website", () => {
   expect(lanes.map(({ place, name }) => [place, name])).toEqual([
     ["a.com", "a.com"],
     ["chrome.exe", "Chrome"],
-  ]);
-});
-
-test("marks join small neighbors and keep large blocks apart", () => {
-  const blocks = [
-    block(0, 100, "a", "long"),
-    block(100, 200, "a", "also long"),
-    block(300, 302, "a", "x"),
-    block(304, 306, "a", "y"),
-    block(900, 950, "a", "outside"),
-  ];
-  const marks = toMarks(blocks, { start: 0, end: 500 }, 10);
-  expect(marks.map(({ start, end, blocks: inside }) => [start, end, inside.length])).toEqual([
-    [0, 100, 1],
-    [100, 200, 1],
-    [300, 306, 2],
   ]);
 });
 

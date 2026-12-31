@@ -2,7 +2,7 @@
 
 ## Name
 
-"Desktop Time Tracker" is temporary. The name should say what the app does. **TimeTrail** and **ScreenDay** are being tried on the design branches. Nothing is decided.
+The app is called **DayScreen** for now: your day on screen. It can still change, so the repository, the data folder and the settings of Windows keep the first name, "Desktop Time Tracker".
 
 ## Problem
 
@@ -22,12 +22,12 @@ Developers, freelancers and knowledge workers who want an honest, automatic reco
 
 ## Plan
 
-Steps 1 to 9 are done. Anything in a later step is out of scope until we reach it.
+Steps 1 to 10 are done. Anything in a later step is out of scope until we reach it.
 
 1. **Setup:** docs, repository, build, then automatic checks.
 2. **First version, "where did my time go":**
    - A tray app records the active app, its window title and time away from the keyboard (AFK).
-   - A browser page shows any day as a few sessions, from top to bottom. A quick look at another app does not end a session. A second view has one row per app, with zoom, and details when a block is clicked.
+   - A browser page shows any day as a few sessions, from top to bottom. A quick look at another app does not end a session. A second view lists every app and website in order, with the whole day as one strip above.
    - The user can pause tracking and exclude apps.
 3. **Daily totals (0.3.0):** time per app for a day, week or month, themes, and the last month from ActivityWatch.
 4. **Websites and title filters (0.4.0):** time per website, and words that keep a window from being saved.
@@ -36,10 +36,11 @@ Steps 1 to 9 are done. Anything in a later step is out of scope until we reach i
 7. **Export and backup (0.7.0):** CSV and JSON files, daily backups and restore.
 8. **Titles, year and trend (0.9.0):** the most used window titles, a year at a time, and a comparison with the period before.
 9. **Simpler settings and search totals (0.10.0 and 0.11.0):** settings in sections, simpler categories, a chosen start for days and weeks, and the total time of a search.
-10. **AI summaries, "what did I do":** written automatically from activity and screenshots, with an off switch and a redo button.
-11. **More from ActivityWatch:** the remaining useful extras.
-12. **Native app:** the finished browser design, rebuilt for Windows.
-13. **Release:** installer, code signing, license, and support for more PCs.
+10. **New design (0.12.0):** a sidebar, the total time first, and drawings that show when and on what. See [Design](design.md).
+11. **AI summaries, "what did I do":** written automatically from activity and screenshots, with an off switch and a redo button.
+12. **More from ActivityWatch:** the remaining useful extras.
+13. **Native app:** the finished browser design, rebuilt for Windows.
+14. **Release:** installer, code signing, license, and support for more PCs.
 
 **Out of scope:** custom queries, experimental charts, sync, Mac, Linux and Android.
 

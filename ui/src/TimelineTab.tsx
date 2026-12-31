@@ -10,22 +10,20 @@ import {
   type Status,
 } from "./api";
 import { AppList } from "./AppList";
-import { Chart } from "./Chart";
 import { DeleteTime } from "./DeleteTime";
 import { DayCards } from "./DayCards";
 import { Details } from "./Details";
 import { EditCategory } from "./EditCategory";
 import { EditLabel } from "./EditLabel";
-import { findMark, type Mark } from "./lanes";
+import type { Mark } from "./lanes";
 import { SessionDetails } from "./SessionDetails";
 import { longestSession, toSessions } from "./sessions";
 import type { Range } from "./time";
 import { useLive } from "./useLive";
-import { fitTo, viewAround } from "./view";
-import { longestVisit, toVisits } from "./visits";
+import { fitTo } from "./view";
+import { findVisit, longestVisit, toVisits, type Place } from "./visits";
 
 const VIEWS = ["Sessions", "By app"] as const;
-const LOOKS = ["List", "One row", "Rows"] as const;
 
 /** What to show at first in the timeline. */
 export interface Focus extends Range {
@@ -55,12 +53,10 @@ export function TimelineTab({ day, status, categories, focus, onChange }: Props)
     error,
     reload,
   } = useLive(useCallback(() => getTimeline(start, end), [start, end]));
-  const [chosenView, setChosenView] = useState(() => focus && viewAround(focus, day));
   const [view, setView] = useState<(typeof VIEWS)[number]>(
     focus?.place === undefined ? "Sessions" : "By app",
   );
-  const [look, setLook] = useState<(typeof LOOKS)[number]>("List");
-  const [selected, setSelected] = useState(
+  const [selected, setSelected] = useState<Place | null>(
     focus?.place === undefined ? null : { ...focus, place: focus.place },
   );
   const [moment, setMoment] = useState(focus && (focus.start + focus.end) / 2);
@@ -76,9 +72,9 @@ export function TimelineTab({ day, status, categories, focus, onChange }: Props)
   if (!blocks) return null;
   if (blocks.length === 0) return <p className="empty">Nothing was recorded on this day.</p>;
 
-  const isList = view === "By app" && look === "List";
-  const shown = selected ?? (isList ? longestVisit(toVisits(blocks)) : null);
-  const mark = shown && findMark(blocks, shown);
+  const visits = toVisits(blocks);
+  const found = selected && findVisit(visits, selected);
+  const visit = found ?? longestVisit(visits) ?? visits[0];
   const edit = (action: Promise<Undo | null>) => {
     onChange(
       action.then((next) => {
@@ -134,60 +130,20 @@ export function TimelineTab({ day, status, categories, focus, onChange }: Props)
       </>
     );
   };
-  const details = mark && (
-    <Details
-      mark={mark}
-      categories={categories}
-      excluded={status?.excludedApps ?? []}
-      filters={status?.titleFilters ?? []}
-      onFilter={(website) => {
-        onChange(setTitleFilters([...(status?.titleFilters ?? []), website]));
-      }}
-      onExclude={(app) => {
-        onChange(excludeApp(app));
-      }}
-      onClose={
-        isList
-          ? undefined
-          : () => {
-              setSelected(null);
-            }
-      }
-    >
-      {editors(mark, mark.blocks[0]?.window != null)}
-    </Details>
-  );
   return (
     <>
-      <div className="toolbar views">
-        <div className="tabs" role="group" aria-label="View">
-          {VIEWS.map((name) => (
-            <button
-              key={name}
-              aria-pressed={view === name}
-              onClick={() => {
-                setView(name);
-              }}
-            >
-              {name}
-            </button>
-          ))}
-        </div>
-        {view === "By app" && (
-          <div className="tabs" role="group" aria-label="Look">
-            {LOOKS.map((name) => (
-              <button
-                key={name}
-                aria-pressed={look === name}
-                onClick={() => {
-                  setLook(name);
-                }}
-              >
-                {name}
-              </button>
-            ))}
-          </div>
-        )}
+      <div className="tabs views" role="group" aria-label="View">
+        {VIEWS.map((name) => (
+          <button
+            key={name}
+            aria-pressed={view === name}
+            onClick={() => {
+              setView(name);
+            }}
+          >
+            {name}
+          </button>
+        ))}
       </div>
       {undo && (
         <p className="notice line" role="status">
@@ -221,30 +177,30 @@ export function TimelineTab({ day, status, categories, focus, onChange }: Props)
           )}
         </div>
       )}
-      {isList && (
+      {view === "By app" && visit && (
         <div className="day-view">
           <AppList
-            blocks={blocks}
+            visits={visits}
             view={fitTo(blocks, day)}
-            selected={shown}
+            selected={visit}
+            opensAtSelected={found !== null}
             onSelect={setSelected}
           />
-          {details}
+          <Details
+            mark={visit}
+            categories={categories}
+            excluded={status?.excludedApps ?? []}
+            filters={status?.titleFilters ?? []}
+            onFilter={(website) => {
+              onChange(setTitleFilters([...(status?.titleFilters ?? []), website]));
+            }}
+            onExclude={(app) => {
+              onChange(excludeApp(app));
+            }}
+          >
+            {editors(visit, visit.place !== null)}
+          </Details>
         </div>
-      )}
-      {view === "By app" && !isList && (
-        <>
-          <Chart
-            blocks={blocks}
-            day={day}
-            view={chosenView ?? fitTo(blocks, day)}
-            selected={selected}
-            isOneRow={look === "One row"}
-            onView={setChosenView}
-            onSelect={setSelected}
-          />
-          {details}
-        </>
       )}
     </>
   );

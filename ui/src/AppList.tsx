@@ -1,19 +1,20 @@
-import { useMemo, useRef, useState, type CSSProperties } from "react";
-import type { Block } from "./api";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { categoryColor } from "./categories";
 import "./list.css";
 import { mainCategory, titleTimes } from "./lanes";
 import { formatDuration, formatTime, ticks, MINUTE, type Range } from "./time";
-import { groupShort, toVisits, type Visit } from "./visits";
+import { groupShort, type Visit } from "./visits";
 
 const SHORTEST = 2 * MINUTE;
 const TIMES_SHOWN = 8;
 
 interface Props {
-  blocks: Block[];
+  visits: Visit[];
   /** The hours of the strip. */
   view: Range;
-  selected: Range | null;
+  selected: Visit;
+  /** Scrolls to the selected visit at first. */
+  opensAtSelected: boolean;
   onSelect: (visit: Visit) => void;
 }
 
@@ -26,12 +27,21 @@ function covers(range: Range | null, { start, end }: Range): boolean {
 }
 
 /** One strip with the whole day, and every visit to an app or website below it, in order. */
-export function AppList({ blocks, view, selected, onSelect }: Props) {
+export function AppList({ visits, view, selected, opensAtSelected, onSelect }: Props) {
   const list = useRef<HTMLOListElement>(null);
   const [pointed, setPointed] = useState<Range | null>(null);
-  const [opened, setOpened] = useState<number[]>([]);
-  const visits = useMemo(() => toVisits(blocks), [blocks]);
   const groups = useMemo(() => groupShort(visits, SHORTEST), [visits]);
+  const [opened, setOpened] = useState(() =>
+    groups
+      .filter((group) => group.some(({ start }) => start === selected.start))
+      .map((group) => group[0]?.start),
+  );
+  const scrollsAtFirst = useRef(opensAtSelected);
+  useEffect(() => {
+    if (!scrollsAtFirst.current) return;
+    scrollsAtFirst.current = false;
+    list.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: "center" });
+  }, []);
   const length = view.end - view.start;
   const percent = (time: number) => `${String((time / length) * 100)}%`;
   const pointing = (range: Range) => ({
@@ -53,7 +63,7 @@ export function AppList({ blocks, view, selected, onSelect }: Props) {
     return (
       <button
         className={visit.place === null ? "visit away" : "visit"}
-        aria-pressed={selected?.start === visit.start}
+        aria-pressed={selected.start === visit.start}
         data-pointed={covers(pointed, visit)}
         style={colorOf(visit)}
         onClick={() => {
@@ -80,7 +90,7 @@ export function AppList({ blocks, view, selected, onSelect }: Props) {
                 className={visit.place === null ? "piece away" : "piece"}
                 role="presentation"
                 data-faded={pointed !== null && !covers(pointed, visit)}
-                data-selected={selected?.start === visit.start}
+                data-selected={selected.start === visit.start}
                 style={{
                   ...colorOf(visit),
                   left: percent(visit.start - view.start),

@@ -5,6 +5,8 @@ import { HOUR, MINUTE, type Range } from "./time";
 const BAR = 5 * MINUTE;
 const TALLEST_FROM = 90 * MINUTE;
 const LOWEST = 0.14;
+const FEWEST_HOURS = 8 * HOUR;
+const DAY = 24 * HOUR;
 
 /** One bar of the wave. */
 export interface WaveBar extends Range {
@@ -14,7 +16,10 @@ export interface WaveBar extends Range {
   height: number;
 }
 
-/** Returns the full hours that contain all the activity, counted from the start of each day. */
+/**
+ * Returns the full hours that contain all the activity, counted from the start of each day. There
+ * are at least 8, so a day that just started has room to grow.
+ */
 export function busyHours(blocks: Block[], days: Range[]): Range {
   let start = Infinity;
   let end = 0;
@@ -25,8 +30,9 @@ export function busyHours(blocks: Block[], days: Range[]): Range {
     start = Math.min(start, ...inside.map((block) => block.start - day.start));
     end = Math.max(end, ...inside.map((block) => block.end - day.start));
   }
-  if (end === 0) return { start: 0, end: 24 * HOUR };
-  return { start: Math.floor(start / HOUR) * HOUR, end: Math.ceil(end / HOUR) * HOUR };
+  if (end === 0) return { start: 0, end: DAY };
+  const first = Math.min(Math.floor(start / HOUR) * HOUR, DAY - FEWEST_HOURS);
+  return { start: first, end: Math.max(Math.ceil(end / HOUR) * HOUR, first + FEWEST_HOURS) };
 }
 
 /** Turns a stretch of time into bars of 5 minutes. */

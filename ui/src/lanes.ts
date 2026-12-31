@@ -10,26 +10,13 @@ export interface Lane {
   total: number;
 }
 
-/** Neighboring blocks that are drawn as one mark. */
+/** Neighboring blocks that are shown as one. */
 export interface Mark extends Range {
   blocks: Block[];
 }
 
-/** The part of a lane that the user chose. */
-export interface Selection extends Range {
-  place: string | null;
-}
-
 function placeOfBlock(block: Block): string | null {
   return block.window && placeOf(block.window);
-}
-
-/** Returns the current blocks of a selection, or null if there are none left. */
-export function findMark(blocks: Block[], { place, start, end }: Selection): Mark | null {
-  const inside = blocks.filter(
-    (block) => placeOfBlock(block) === place && block.start < end && block.end > start,
-  );
-  return inside.length === 0 ? null : { start, end, blocks: inside };
 }
 
 /** Groups blocks by app and website, most used first, with time away at the end. */
@@ -50,28 +37,6 @@ export function toLanes(blocks: Block[]): Lane[] {
   return [...lanes.values()].sort(
     (a, b) => Number(a.place === null) - Number(b.place === null) || b.total - a.total,
   );
-}
-
-/**
- * Joins the blocks that would be too small to see or click, and drops the ones outside the view.
- * @param smallest - The shortest time that can be seen, in milliseconds.
- */
-export function toMarks(blocks: Block[], view: Range, smallest: number): Mark[] {
-  const marks: Mark[] = [];
-  for (const block of blocks) {
-    if (block.end <= view.start || block.start >= view.end) continue;
-    const last = marks.at(-1);
-    const isClose = last && block.start - last.end < smallest;
-    const isSmall =
-      last && (block.end - block.start < smallest || last.end - last.start < smallest);
-    if (last && isClose && isSmall) {
-      last.blocks.push(block);
-      last.end = block.end;
-    } else {
-      marks.push({ start: block.start, end: block.end, blocks: [block] });
-    }
-  }
-  return marks;
 }
 
 /**

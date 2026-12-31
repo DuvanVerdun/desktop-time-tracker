@@ -133,10 +133,9 @@ function open(tab: string) {
   fireEvent.click(screen.getByRole("tab", { name: tab }));
 }
 
-async function openRows() {
+async function openApps() {
   open("Timeline");
   fireEvent.click(await screen.findByRole("button", { name: "By app" }));
-  fireEvent.click(screen.getByRole("button", { name: "Rows" }));
 }
 
 async function openSettings(section: string) {
@@ -258,8 +257,8 @@ test("imports from ActivityWatch", async () => {
 });
 
 test("shows a block's details after a click", async () => {
-  await openRows();
-  fireEvent.click(await screen.findByRole("button", { name: /^Editor, notes, 01:00 to 02:00/ }));
+  await openApps();
+  fireEvent.click(await screen.findByRole("button", { name: /Editor/ }));
 
   const details = screen.getByRole("region", { name: "Details" });
   expect(details.textContent).toContain("notes");
@@ -309,14 +308,6 @@ test("lists the apps in order, with short visits in a group that opens", async (
   expect(screen.getByRole("region", { name: "Details" }).textContent).toContain("02:01:00");
 });
 
-test("shows every app in one row", async () => {
-  open("Timeline");
-  fireEvent.click(await screen.findByRole("button", { name: "By app" }));
-  fireEvent.click(screen.getByRole("button", { name: "One row" }));
-  fireEvent.click(screen.getByRole("button", { name: /^Player/ }));
-  expect(screen.getByRole("region", { name: "Details" }).textContent).toContain("Player");
-});
-
 test("switches between light and dark", () => {
   localStorage.setItem("theme", "light");
   render(<App />);
@@ -326,8 +317,8 @@ test("switches between light and dark", () => {
 });
 
 test("stops tracking an app and tracks it again", async () => {
-  await openRows();
-  fireEvent.click(await screen.findByRole("button", { name: /^Editor/ }));
+  await openApps();
+  fireEvent.click(await screen.findByRole("button", { name: /Editor/ }));
   fireEvent.click(screen.getByRole("button", { name: "Stop tracking this app" }));
 
   await screen.findByRole("button", { name: "Not tracked anymore" });
@@ -342,8 +333,8 @@ test("stops tracking an app and tracks it again", async () => {
 });
 
 test("shows time spent watching", async () => {
-  await openRows();
-  fireEvent.click(await screen.findByRole("button", { name: /^Player, film, Watching, 03:00/ }));
+  await openApps();
+  fireEvent.click(await screen.findByRole("button", { name: /Player/ }));
   expect(screen.getByRole("region", { name: "Details" }).textContent).toContain("Watching 2h 0m");
 });
 
@@ -390,8 +381,8 @@ test("stops tracking a website by filtering its address", async () => {
       label: "",
     },
   ];
-  await openRows();
-  fireEvent.click(await screen.findByRole("button", { name: /^news.com, News/ }));
+  await openApps();
+  fireEvent.click(await screen.findByRole("button", { name: /news\.com/ }));
   fireEvent.click(screen.getByRole("button", { name: "Stop tracking this website" }));
   await screen.findByRole("button", { name: "Not tracked anymore" });
   expect(status.titleFilters).toEqual(["news.com"]);
@@ -495,8 +486,8 @@ test("remembers the open section in the address", async () => {
 });
 
 test("changes the category of a block and undoes it", async () => {
-  await openRows();
-  fireEvent.click(await screen.findByRole("button", { name: /^Editor/ }));
+  await openApps();
+  fireEvent.click(await screen.findByRole("button", { name: /Editor/ }));
   fireEvent.change(screen.getByRole("combobox", { name: "Category" }), { target: { value: "2" } });
   fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
 
@@ -510,8 +501,8 @@ test("changes the category of a block and undoes it", async () => {
 });
 
 test("labels time away and undoes it", async () => {
-  await openRows();
-  fireEvent.click(await screen.findByRole("button", { name: /^Away/ }));
+  await openApps();
+  fireEvent.click(await screen.findByRole("button", { name: /Away/ }));
   const field = screen.getByRole("textbox", { name: "What you did" });
   fireEvent.change(field, { target: { value: "Lunch" } });
   fireEvent.submit(field);
@@ -525,8 +516,8 @@ test("labels time away and undoes it", async () => {
 test("deletes time only after asking", async () => {
   const confirm = vi.fn(() => false);
   vi.stubGlobal("confirm", confirm);
-  await openRows();
-  fireEvent.click(await screen.findByRole("button", { name: /^Editor/ }));
+  await openApps();
+  fireEvent.click(await screen.findByRole("button", { name: /Editor/ }));
   const to = screen.getByLabelText("to");
   fireEvent.change(to, { target: { value: "01:30:00" } });
   fireEvent.submit(to);
@@ -552,9 +543,12 @@ test("searches and opens a result in the timeline", async () => {
   );
   expect(screen.getByRole("region", { name: "Search results" }).textContent).toContain("58 older");
 
+  const scroll = vi.fn();
+  Element.prototype.scrollIntoView = scroll;
   fireEvent.click(screen.getByRole("button", { name: /notes/ }));
   const details = await screen.findByRole("region", { name: "Details" });
   expect(details.textContent).toContain("Editor");
+  expect(scroll).toHaveBeenCalledOnce();
 });
 
 test("restores a backup only after asking", async () => {
@@ -600,7 +594,7 @@ test("names the button that goes back to now after the period", async () => {
 
 test("goes to the previous day", async () => {
   open("Timeline");
-  await screen.findByRole("button", { name: /^Editor/ });
+  await screen.findByRole("button", { name: /Editor/ });
   blocks = [];
   fireEvent.click(screen.getByRole("button", { name: "Previous day" }));
 

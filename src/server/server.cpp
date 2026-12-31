@@ -136,7 +136,7 @@ void send_file(httplib::Response& response, const char* extension, const char* t
         std::chrono::current_zone()->to_local(current_time()));
     response.set_header(
         "Content-Disposition",
-        std::format("attachment; filename=\"time-tracker-{:%F}.{}\"", today, extension));
+        std::format("attachment; filename=\"dayscreen-{:%F}.{}\"", today, extension));
     response.set_header("Cache-Control", "no-store");
     response.set_content(content, type);
 }

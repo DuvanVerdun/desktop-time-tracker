@@ -62,3 +62,8 @@ test("a session is named after its most used apps, or its label", () => {
   expect(active && sessionTitle(active)).toBe("Editor and Mail");
   expect(away && sessionTitle(away)).toBe("Lunch");
 });
+
+test("a session is not named after something used for less than a minute", () => {
+  const [session] = toSessions([block(0, 30, 1, "Editor"), block(30, 30.5, 1, "Search")]);
+  expect(session && sessionTitle(session)).toBe("Editor");
+});

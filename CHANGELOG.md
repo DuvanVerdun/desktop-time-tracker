@@ -2,6 +2,10 @@
 
 What changed for the user in each version, newest first. The rules are in [Development](docs/development.md#versions).
 
+## 0.12.1 (2026-12-31)
+
+- Fixed: a session in "Timeline" is no longer named after an app or website you used for less than a minute.
+
 ## 0.12.0 (2026-12-31)
 
 - Added: a new look, in light and dark, with a sidebar and a new logo.

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Block, Category } from "./api";
 import type { Calendar } from "./calendar";
+import { formatShare } from "./Bars";
 import { categoryName } from "./categories";
 import { Donut } from "./Donut";
 import { factsOf, partName } from "./facts";
@@ -46,19 +47,9 @@ export function OverviewTab(props: OverviewProps) {
   const active = totals.places.reduce((sum, { total }) => sum + total, 0);
   return (
     <>
-      <ul className="glance" aria-label="At a glance">
-        <li>
-          Mostly <strong>{categoryName(categories, main.id)}</strong>
-        </li>
-        {factsOf(period, parts, blocks).map(({ name, value }) => (
-          <li key={name}>
-            {name} <strong>{value}</strong>
-          </li>
-        ))}
-        <li>
-          <Trend calendar={calendar} range={range} period={period} active={active} />
-        </li>
-      </ul>
+      <p className="total" aria-label="Total active time">
+        {formatDuration(active)}
+      </p>
       {(period === "day" || period === "week") && (
         <Wave
           days={period === "day" ? [{ ...range, total: active, categories: [] }] : parts}
@@ -91,6 +82,15 @@ export function OverviewTab(props: OverviewProps) {
           />
         </section>
       )}
+      <dl className="facts">
+        {factsOf(period, parts, blocks).map(({ name, value }) => (
+          <div key={name} className="card">
+            <dt>{name}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+        <Trend calendar={calendar} range={range} period={period} active={active} />
+      </dl>
       <div className="pair">
         <section className="card" aria-label="Totals">
           <header>
@@ -103,8 +103,8 @@ export function OverviewTab(props: OverviewProps) {
             spotlight={spotlight}
             onPoint={setSpotlight}
           >
-            <span className="when">Active</span>
-            <strong>{formatDuration(active)}</strong>
+            <span className="when">{categoryName(categories, main.id)}</span>
+            <strong>{formatShare(main.total / active)}</strong>
           </Donut>
         </section>
         <Ranking totals={totals} categories={categories} active={active} />

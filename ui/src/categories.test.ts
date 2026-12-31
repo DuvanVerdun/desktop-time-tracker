@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Category } from "./api";
-import { findCategory, OTHER } from "./categories";
+import { findCategory, mostlyIn, OTHER } from "./categories";
 
 const categories: Category[] = [
   {
@@ -33,4 +33,11 @@ test("a window without rules is Other", () => {
   expect(findCategory(categories, { app: "a.exe", name: "A", website: "notexample.com" })).toBe(
     OTHER,
   );
+});
+
+test("an app has the category of most of its time, not of its biggest website", () => {
+  const place = (website: string, total: number) => ({ ...window, website, total });
+  const places = [place("learn.example.com", 3), place("example.com", 2), place("", 2)];
+  expect(mostlyIn(categories, places)).toBe(1);
+  expect(mostlyIn(categories, [])).toBe(OTHER);
 });

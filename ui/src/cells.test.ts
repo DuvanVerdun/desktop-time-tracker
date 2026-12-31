@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Block } from "./api";
-import { cellsOfDay, cellsOfParts, cellsOfWeek } from "./cells";
+import { cellsOfDay, cellsOfParts } from "./cells";
 import { toPart } from "./parts";
 import { HOUR, MINUTE } from "./time";
 
@@ -28,19 +28,6 @@ test("a day has a row per category, in quarters of an hour", () => {
     [0, 0, 1, 1],
     [1, 0.33, 0, 0],
   ]);
-});
-
-test("a week shows the same hours for each day, in the color of the main category", () => {
-  const next = { start: day.end, end: 2 * day.end };
-  const rows = cellsOfWeek(
-    [block(9 * HOUR, 10 * HOUR, 1), block(34 * HOUR, 35 * HOUR, 2)],
-    [day, next],
-  );
-  expect(rows.map((row) => row.map(({ category }) => category))).toEqual([
-    [1, 1, null, null],
-    [null, null, 2, 2],
-  ]);
-  expect(cellsOfWeek([], [day])).toEqual([[]]);
 });
 
 test("longer periods compare every square with the fullest one", () => {

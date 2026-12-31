@@ -9,10 +9,10 @@ One of the designs being compared. Nothing here is decided. "ScreenDay" is only 
 | Frame | A column on the left and one big sheet of glass with round corners | It looks like a window and not like a website, and it can become WinUI navigation |
 | Background | One soft gradient behind everything, in light and in dark | The app has its own face, and the panels have something to be glass over |
 | First look | The date, and one line with the answer in words | It can be read in a second |
-| Same cards for every period | When, what, pattern and ranking always stand in the same place. Only the drawing inside changes | You learn the page once, and switching from day to year compares the same things |
-| Hills | A day has one hill per session. Weeks and years have one per day or month, with a layer per category | The longest focus or the busiest day stands out |
+| Same cards for every period | Active time, activities, most used and the pattern always stand in the same place. Only the drawing inside changes | You learn the page once, and switching from day to year compares the same things |
+| Active time | The wide card of the Journal design: a wave for days and weeks, a small calendar for a month and one line per month for a year | Shows when, on what and how focused, in one shape. It replaced colored hills, which were pretty but hard to read |
 | Circle | Names and times next to each slice | No list to match colors with |
-| Pattern | One row per category or day, with small squares | Shows habits, such as when talking starts |
+| Pattern | One row per category, with small squares | Shows habits, such as when talking starts |
 | Pointing | Pointing at a category fades the others in every picture | The pictures answer each other |
 | Most used | Apps, websites and titles are separate lists | A browser counts as one app, and its websites have their own list |
 | Timeline | Cards from top to bottom, and the chosen one explained next to them | Reads like a calendar |
@@ -29,5 +29,5 @@ The background is a sunset in light and dusk in dark, but it never carries data.
 ## Learned from
 
 - [Wispr Flow](https://wisprflow.ai): the frame with a sheet inside, and a quiet column with few places to go.
-- [Dayflow](https://github.com/JerryZLiu/Dayflow): soft gradients behind glass, hills for focus, a circle with names, and a day made of cards.
+- [Dayflow](https://github.com/JerryZLiu/Dayflow): soft gradients behind glass, a circle with names, and a day made of cards.
 - [Apple's chart guidelines](https://developer.apple.com/design/human-interface-guidelines/charting-data): the main message needs no click, details come after.

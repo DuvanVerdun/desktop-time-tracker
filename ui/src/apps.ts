@@ -10,24 +10,21 @@ export function placeName(window: Pick<Window, "name" | "website">): string {
   return window.website || window.name;
 }
 
-/** An app with everything done in it, and the website or app that took most of it. */
+/** An app with the time of everything done in it. */
 export interface AppTotal {
   app: string;
   name: string;
   total: number;
-  main: PlaceTotal;
+  places: PlaceTotal[];
 }
 
 /** Adds up the time of each app, so a browser counts with all its websites. */
 export function totalsOfApps(places: PlaceTotal[]): AppTotal[] {
   const apps = new Map<string, AppTotal>();
-  for (const place of places.toSorted((a, b) => b.total - a.total)) {
+  for (const place of places) {
     const { app, name, total } = place;
-    const known = apps.get(app);
-    apps.set(
-      app,
-      known ? { ...known, total: known.total + total } : { app, name, total, main: place },
-    );
+    const known = apps.get(app) ?? { app, name, total: 0, places: [] };
+    apps.set(app, { ...known, total: known.total + total, places: [...known.places, place] });
   }
   return [...apps.values()].sort((a, b) => b.total - a.total);
 }

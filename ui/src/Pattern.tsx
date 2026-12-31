@@ -1,6 +1,6 @@
 import type { Block, Category } from "./api";
 import { categoryColor, categoryName } from "./categories";
-import { cellsOfDay, cellsOfParts, cellsOfWeek, type Cell } from "./cells";
+import { cellsOfDay, cellsOfParts, type Cell } from "./cells";
 import { partName } from "./facts";
 import type { CategoryTotal, Part } from "./parts";
 import { formatDuration, formatTime, HOUR, type Period, type Range } from "./time";
@@ -19,70 +19,48 @@ interface Props {
   onPoint: (id: number | null) => void;
 }
 
-const NAMES: Record<Period, string> = {
-  day: "Through the day",
-  week: "Through the week",
-  month: "Through the month",
-  year: "Through the year",
-};
-
-/** Rows of small squares that show when each thing happened. Stronger is more time. */
+/** One row of small squares per category, that show when it happened. Stronger is more time. */
 export function Pattern(props: Props) {
   const { range, period, totals, parts, blocks, categories, spotlight, onPoint } = props;
-  const isWeek = period === "week";
-  const cells =
-    period === "day"
-      ? cellsOfDay(blocks, range, totals)
-      : isWeek
-        ? cellsOfWeek(blocks, parts)
-        : cellsOfParts(parts, totals);
-  const rows = (isWeek ? parts : totals).map((row, index) => ({
-    name: "id" in row ? categoryName(categories, row.id) : partName(row, "week"),
-    category: "id" in row ? row.id : null,
-    total: row.total,
-    cells: cells[index] ?? [],
-  }));
-  const isFaded = (category: number | null) =>
-    spotlight !== null && category !== null && category !== spotlight;
-  const hasHours = period === "day" || isWeek;
+  const rows = period === "day" ? cellsOfDay(blocks, range, totals) : cellsOfParts(parts, totals);
   const label = ({ start }: Cell) => {
-    if (hasHours) return (start - range.start) % HOUR === 0 ? formatTime(start) : "";
-    if (period === "year") return partName({ start }, "year").slice(0, 3);
+    if (period === "day") return (start - range.start) % HOUR === 0 ? formatTime(start) : "";
+    if (period !== "month") return partName({ start }, period).slice(0, 3);
     const date = new Date(start).getDate();
     return date === 1 || date % 5 === 0 ? String(date) : "";
   };
-  const labels = (cells[0] ?? []).map(label);
+  const labels = (rows[0] ?? []).map(label);
   const every = labels.filter(Boolean).length > 12 ? 2 : 1;
   const shown = new Set(labels.filter(Boolean).filter((_, index) => index % every === 0));
+  const name = `Through the ${period}`;
   return (
-    <section className="card pattern" aria-label={NAMES[period]}>
+    <section className="card pattern" aria-label={name}>
       <header>
-        <h2>{NAMES[period]}</h2>
+        <h2>{name}</h2>
       </header>
-      {rows.map(({ name, category: own, total, cells: row }) => (
+      {totals.map(({ id, total }, index) => (
         <div
-          key={name}
-          className={isFaded(own) ? "pattern-row faded" : "pattern-row"}
+          key={id}
+          className={spotlight === null || spotlight === id ? "pattern-row" : "pattern-row faded"}
           onPointerEnter={() => {
-            onPoint(own);
+            onPoint(id);
           }}
           onPointerLeave={() => {
             onPoint(null);
           }}
         >
           <span className="found">
-            {own !== null && <span className="swatch" style={{ background: categoryColor(own) }} />}
-            {name}
+            <span className="swatch" style={{ background: categoryColor(id) }} />
+            {categoryName(categories, id)}
           </span>
           <span className="cells">
-            {row.map(({ start, category, strength }) => (
+            {rows[index]?.map(({ start, strength }) => (
               <span
                 key={start}
-                className={own === null && isFaded(category) ? "faded" : undefined}
                 style={
                   strength > 0
                     ? {
-                        background: categoryColor(category),
+                        background: categoryColor(id),
                         opacity: WEAKEST + strength * (1 - WEAKEST),
                       }
                     : undefined
@@ -90,7 +68,7 @@ export function Pattern(props: Props) {
               />
             ))}
           </span>
-          <span className="number">{total > 0 ? formatDuration(total) : "–"}</span>
+          <span className="number">{formatDuration(total)}</span>
         </div>
       ))}
       <div className="pattern-row" aria-hidden="true">

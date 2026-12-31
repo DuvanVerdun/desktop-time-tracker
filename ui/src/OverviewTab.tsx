@@ -3,13 +3,15 @@ import type { Block, Category } from "./api";
 import type { Calendar } from "./calendar";
 import { categoryName } from "./categories";
 import { Donut } from "./Donut";
-import { factsOf } from "./facts";
-import { Hills } from "./Hills";
+import { factsOf, partName } from "./facts";
+import { Month } from "./Month";
 import { Pattern } from "./Pattern";
 import { Ranking } from "./Ranking";
+import { Rows } from "./Rows";
 import { formatDuration, type Period, type Range } from "./time";
 import { Trend } from "./Trend";
 import { usePeriodData } from "./usePeriodData";
+import { Wave } from "./Wave";
 
 /** What the overview needs to know about the page around it. */
 export interface OverviewProps {
@@ -57,18 +59,39 @@ export function OverviewTab(props: OverviewProps) {
           <Trend calendar={calendar} range={range} period={period} active={active} />
         </li>
       </ul>
-      <div className="pair">
-        <Hills
-          range={range}
-          period={period}
-          totals={totals.categories}
-          parts={parts}
+      {(period === "day" || period === "week") && (
+        <Wave
+          days={period === "day" ? [{ ...range, total: active, categories: [] }] : parts}
           blocks={blocks}
           categories={categories}
           spotlight={spotlight}
-          onPart={onPart}
+          onDay={period === "day" ? null : onPart}
           onBlock={onBlock}
         />
+      )}
+      {period === "month" && (
+        <Month
+          days={parts}
+          calendar={calendar}
+          categories={categories}
+          spotlight={spotlight}
+          onPart={onPart}
+        />
+      )}
+      {period === "year" && (
+        <section className="card active-time" aria-label="When you were active">
+          <header>
+            <h2>Active time</h2>
+          </header>
+          <Rows
+            parts={parts}
+            nameOf={(month) => partName(month, "year")}
+            spotlight={spotlight}
+            onPart={onPart}
+          />
+        </section>
+      )}
+      <div className="pair">
         <section className="card" aria-label="Totals">
           <header>
             <h2>Activities</h2>
@@ -84,6 +107,7 @@ export function OverviewTab(props: OverviewProps) {
             <strong>{formatDuration(active)}</strong>
           </Donut>
         </section>
+        <Ranking totals={totals} categories={categories} active={active} />
       </div>
       <Pattern
         range={range}
@@ -95,7 +119,6 @@ export function OverviewTab(props: OverviewProps) {
         spotlight={spotlight}
         onPoint={setSpotlight}
       />
-      <Ranking totals={totals} categories={categories} active={active} />
     </>
   );
 }

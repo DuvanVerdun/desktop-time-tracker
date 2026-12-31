@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { Category, Totals } from "./api";
 import { placeOf, totalsOfApps } from "./apps";
 import { Bars, type Bar } from "./Bars";
-import { categoryColor, findCategory, OTHER } from "./categories";
+import { categoryColor, findCategory, mostlyIn, OTHER } from "./categories";
 import { MINUTE } from "./time";
 
 const SHOWN = 7;
@@ -21,10 +21,10 @@ function barsOf(list: List, { places, titles }: Totals, categories: Category[]):
   const colorOf = (place: Parameters<typeof findCategory>[1]) =>
     categoryColor(findCategory(categories, place));
   if (list === "Apps") {
-    return totalsOfApps(places).map(({ app, name, total, main }) => ({
+    return totalsOfApps(places).map(({ app, name, total, places: inside }) => ({
       key: app,
       name,
-      color: colorOf(main),
+      color: categoryColor(mostlyIn(categories, inside)),
       total,
     }));
   }

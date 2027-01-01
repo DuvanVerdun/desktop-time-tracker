@@ -4,12 +4,13 @@ Newest first. To change a decision, add a new entry and mark the old one "Replac
 
 | Date | Decision | Why |
 |---|---|---|
+| 2027-01-01 | The app, the repository and the project folder are called TimeWindow for now. The data folder and the settings of Windows keep the first name | One name everywhere people look. The name can still change, and the data must not move each time |
 | 2027-01-01 | The server and the page are tested with the same example answers | They are in two languages, so no compiler sees when only one of them changes |
 | 2027-01-01 | Folders and file length are checked on every commit | A rule that only lives in a document gets broken without anyone noticing |
 | 2027-01-01 | The category of apps, websites, titles and search results comes from the tracker | The page had its own copy of the rules, and the two could disagree |
 | 2026-12-31 | The Horizon design, chosen from four that were tried | Its sunset, logo and purpose tell the same story: looking back at the day. The reasons for each part are in [Design](design.md) |
 | 2026-12-31 | "By app" is a list in order, with the day as one strip above | It answers "what came next?". Rows made it hard to see which app a block belonged to. Trade-off: no zoom |
-| 2026-12-31 | The name shown is DayScreen, but folders and settings keep the old one | The name can still change, and the data must not move each time |
+| 2026-12-31 | The name shown is DayScreen, but folders and settings keep the old one. Replaced on 2027-01-01 | The name can still change, and the data must not move each time |
 | 2026-12-30 | The start of days and weeks is saved in the browser, like the theme | Only the page uses it, and what is recorded does not depend on it |
 | 2026-12-30 | Search shows totals, instead of a separate screen for reports | One place to ask "how long did I spend on this?" |
 | 2026-12-30 | One box adds anything to a category | Nobody should have to learn what a rule is. Trade-off: a new app counts as a word of titles until it was recorded |

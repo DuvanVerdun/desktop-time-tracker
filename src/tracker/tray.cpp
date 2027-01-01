@@ -12,8 +12,8 @@ namespace tracker {
 namespace {
 
 constexpr const wchar_t* kWindowClass = L"DesktopTimeTrackerTray";
-constexpr const wchar_t* kName = L"DayScreen " TRACKER_VERSION;
-constexpr const wchar_t* kPausedName = L"DayScreen " TRACKER_VERSION L" (paused)";
+constexpr const wchar_t* kName = L"TimeWindow " TRACKER_VERSION;
+constexpr const wchar_t* kPausedName = L"TimeWindow " TRACKER_VERSION L" (paused)";
 constexpr UINT kIconMessage = WM_APP;
 constexpr UINT kIconId = 1;
 constexpr UINT_PTR kTimer = 1;
@@ -142,7 +142,7 @@ void Tray::show_icon(DWORD change) {
 
 void Tray::show_menu() {
     const std::unique_ptr<std::remove_pointer_t<HMENU>, MenuDestroyer> menu(CreatePopupMenu());
-    AppendMenuW(menu.get(), MF_STRING, kOpenTimeline, L"Open DayScreen");
+    AppendMenuW(menu.get(), MF_STRING, kOpenTimeline, L"Open TimeWindow");
     AppendMenuW(menu.get(), MF_STRING, kTogglePause,
                 controls_->paused() ? L"Resume tracking" : L"Pause tracking");
     AppendMenuW(menu.get(), MF_SEPARATOR, 0, nullptr);

@@ -26,7 +26,7 @@ void send_file(Response& response, const char* extension, const char* type,
         std::chrono::current_zone()->to_local(core::current_time()));
     response.set_header(
         "Content-Disposition",
-        std::format("attachment; filename=\"dayscreen-{:%F}.{}\"", today, extension));
+        std::format("attachment; filename=\"timewindow-{:%F}.{}\"", today, extension));
     response.set_header("Cache-Control", "no-store");
     response.set_content(content, type);
 }

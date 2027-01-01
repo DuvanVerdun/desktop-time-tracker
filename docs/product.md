@@ -2,7 +2,7 @@
 
 ## Name
 
-The app is called **DayScreen** for now: your day on screen. It can still change, so the repository, the data folder and the settings of Windows keep the first name, "Desktop Time Tracker".
+The app is called **TimeWindow** for now: a window on your time. It can still change, so the data folder and the settings of Windows keep the first name, "Desktop Time Tracker".
 
 ## Problem
 

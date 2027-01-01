@@ -2,6 +2,10 @@
 
 What changed for the user in each version, newest first. The rules are in [Development](docs/development.md#versions).
 
+## 0.12.5 (2027-01-01)
+
+- Changed: the app is called TimeWindow for now. Your data stays where it was.
+
 ## 0.12.4 (2027-01-01)
 
 - Fixed: the program and the tray show the new logo. They still had the old clock.

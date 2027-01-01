@@ -29,12 +29,12 @@ class BackupsTest : public testing::Test {
     void TearDown() override { std::filesystem::remove_all(folder); }
 
     void add_window(int start) {
-        database.add_window(
+        database.entries().add_window(
             {.range = range(start, start + 10), .window = {.app = "a.exe", .title = ""}});
     }
 
     [[nodiscard]] std::size_t count_windows() const {
-        return database.windows(range(0, 1000)).size();
+        return database.entries().windows(range(0, 1000)).size();
     }
 
     std::filesystem::path folder;
@@ -67,13 +67,13 @@ TEST_F(BackupsTest, RestoresACopyAndCanGoBack) {
     add_window(0);
     backups.save_daily(kNoon);
     add_window(10);
-    database.exclude_app("b.exe");
+    database.settings().exclude_app("b.exe");
 
     EXPECT_FALSE(backups.restore("2020-01-01"));
     EXPECT_FALSE(backups.restore("../other"));
     EXPECT_TRUE(backups.restore("2026-01-10"));
     EXPECT_EQ(count_windows(), 1);
-    EXPECT_TRUE(database.excluded_apps().empty());
+    EXPECT_TRUE(database.settings().excluded_apps().empty());
 
     const std::string before(Backups::kBeforeRestore);
     EXPECT_EQ(backups.names(), (std::vector<std::string>{"2026-01-10", before}));
@@ -87,12 +87,12 @@ TEST_F(BackupsTest, RestoresIntoAFile) {
     Database other(folder / "tracker.db");
     Backups backups(other, folder / "backups");
     backups.save_daily(kNoon);
-    other.add_afk(range(0, 10));
+    other.entries().add_afk(range(0, 10));
 
     EXPECT_TRUE(backups.restore("2026-01-10"));
-    EXPECT_TRUE(other.afk(range(0, 100)).empty());
-    other.add_afk(range(20, 30));
-    EXPECT_EQ(Database(folder / "tracker.db").afk(range(0, 100)).size(), 1);
+    EXPECT_TRUE(other.entries().afk(range(0, 100)).empty());
+    other.entries().add_afk(range(20, 30));
+    EXPECT_EQ(Database(folder / "tracker.db").entries().afk(range(0, 100)).size(), 1);
 }
 
 TEST_F(BackupsTest, KeepsTheDataWhenACopyIsDamaged) {

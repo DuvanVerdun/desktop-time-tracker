@@ -67,7 +67,7 @@ std::string to_csv(std::span<const core::Block> blocks, std::span<const core::Ca
             separator);
     for (const core::Block& block : blocks) {
         const core::Window window = block.window.value_or(core::Window{});
-        const auto length = std::chrono::round<seconds>(block.range.end - block.range.start);
+        const auto length = std::chrono::round<seconds>(core::length_of(block.range));
         add_row(table,
                 std::array{write_time(block.range.start), write_time(block.range.end),
                            std::to_string(length.count()), activity_of(block),

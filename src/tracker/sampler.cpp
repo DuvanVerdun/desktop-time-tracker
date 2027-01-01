@@ -7,6 +7,7 @@
 #include <string_view>
 #include <utility>
 
+#include "core/clock.h"
 #include "tracker/program_name.h"
 #include "tracker/text.h"
 #include "tracker/video.h"
@@ -39,7 +40,7 @@ BOOL CALLBACK find_store_app(HWND child, LPARAM parameter) {
     return FALSE;
 }
 
-std::wstring app_name(HWND window) {
+std::wstring program_of(HWND window) {
     const DWORD process = process_of(window);
     std::wstring name = program_name(process);
     if (name == kStoreAppFrame) {
@@ -61,7 +62,7 @@ std::optional<core::Window> active_window() {
     if (window == nullptr || process_of(window) == GetCurrentProcessId()) {
         return std::nullopt;
     }
-    return core::Window{.app = to_utf8(app_name(window)), .title = to_utf8(window_title(window))};
+    return core::Window{.app = to_utf8(program_of(window)), .title = to_utf8(window_title(window))};
 }
 
 }
@@ -80,7 +81,7 @@ core::Sample take_sample(bool locked) {
     const auto now = static_cast<std::uint32_t>(GetTickCount64());
     std::optional<core::Window> window = active_window();
     const bool video = window && !locked && is_playing_video(to_utf16(window->app));
-    return {.at = std::chrono::floor<std::chrono::milliseconds>(std::chrono::system_clock::now()),
+    return {.at = core::current_time(),
             .window = std::move(window),
             .idle = idle_time(now, input.dwTime),
             .locked = locked,

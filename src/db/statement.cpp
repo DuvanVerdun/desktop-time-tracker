@@ -4,19 +4,11 @@
 
 namespace db {
 
-void throw_last_error(sqlite3* connection) { throw DatabaseError(sqlite3_errmsg(connection)); }
-
 void execute(sqlite3* connection, const char* sql) {
     if (sqlite3_exec(connection, sql, nullptr, nullptr, nullptr) != SQLITE_OK) {
         throw_last_error(connection);
     }
 }
-
-ConnectionLock::ConnectionLock(sqlite3* connection) : mutex_(sqlite3_db_mutex(connection)) {
-    sqlite3_mutex_enter(mutex_.get());
-}
-
-void ConnectionLock::Leaver::operator()(sqlite3_mutex* mutex) const { sqlite3_mutex_leave(mutex); }
 
 Transaction::Transaction(sqlite3* connection) : connection_(connection), lock_(connection) {
     execute(connection_, "BEGIN IMMEDIATE");
@@ -64,6 +56,14 @@ Statement& Statement::bind(std::string_view value) {
     return *this;
 }
 
+Statement& Statement::bind(core::TimePoint value) {
+    return bind(std::int64_t{value.time_since_epoch().count()});
+}
+
+Statement& Statement::bind(const core::TimeRange& value) {
+    return bind(value.start).bind(value.end);
+}
+
 bool Statement::step() {
     const int result = sqlite3_step(statement_.get());
     if (result != SQLITE_ROW && result != SQLITE_DONE) {
@@ -80,6 +80,21 @@ std::string Statement::text(int column) const {
     const void* bytes = sqlite3_column_blob(statement_.get(), column);
     const int size = sqlite3_column_bytes(statement_.get(), column);
     return size == 0 ? std::string{} : std::string(static_cast<const char*>(bytes), size);
+}
+
+core::TimePoint Statement::time(int column) const {
+    return core::TimePoint{std::chrono::milliseconds{integer(column)}};
+}
+
+core::TimeRange Statement::range() const { return {.start = time(0), .end = time(1)}; }
+
+std::vector<std::string> read_texts(sqlite3* connection, std::string_view sql) {
+    Statement rows(connection, sql);
+    std::vector<std::string> found;
+    while (rows.step()) {
+        found.push_back(rows.text(0));
+    }
+    return found;
 }
 
 }

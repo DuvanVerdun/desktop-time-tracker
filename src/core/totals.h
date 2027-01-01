@@ -16,6 +16,9 @@ struct PlaceTotal {
 
     /// Empty for everything that is not a website.
     std::string website;
+
+    /// The one with most of the time.
+    CategoryId category = kOther;
     std::chrono::milliseconds total{0};
 
     bool operator==(const PlaceTotal&) const = default;

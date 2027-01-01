@@ -34,16 +34,17 @@ class ServerTest : public testing::Test {
         testing::UnitTest::GetInstance()->current_test_info()->name();
     db::Backups backups{database, backup_folder};
     core::Controls controls{{"secret.exe"}};
-    core::Recorder recorder{database, controls};
+    core::Recorder recorder{database.entries(), controls};
     core::BrowserPages pages;
     Server server{database, backups, controls, recorder, pages, "app/no-page-here", 0};
     httplib::Client client{"127.0.0.1", server.port()};
 };
 
 TEST_F(ServerTest, GivesTheTimeline) {
-    database.add_window({.range = range(0, 100), .window = {.app = "editor.exe", .title = "ñ"}});
-    database.add_afk(range(60, 80));
-    database.add_watching(range(55, 60));
+    database.entries().add_window(
+        {.range = range(0, 100), .window = {.app = "editor.exe", .title = "ñ"}});
+    database.entries().add_afk(range(60, 80));
+    database.entries().add_watching(range(55, 60));
 
     const auto result = client.Get("/api/timeline?from=50&to=70");
 
@@ -61,23 +62,26 @@ TEST_F(ServerTest, GivesTheTimeline) {
 }
 
 TEST_F(ServerTest, GivesTheTotalsWithoutTimeAway) {
-    database.add_window({.range = range(0, 100), .window = {.app = "code.exe", .title = "a"}});
-    database.add_window({.range = range(100, 300), .window = {.app = "b.exe", .title = ""}});
-    database.add_afk(range(60, 100));
+    database.entries().add_window(
+        {.range = range(0, 100), .window = {.app = "code.exe", .title = "a"}});
+    database.entries().add_window(
+        {.range = range(100, 300), .window = {.app = "b.exe", .title = ""}});
+    database.entries().add_afk(range(60, 100));
 
     EXPECT_EQ(body_of(client.Get("/api/totals?from=0&to=200")), json::parse(R"({"places": [
-        {"app": "b.exe", "name": "B", "website": "", "total": 100},
-        {"app": "code.exe", "name": "VS Code", "website": "", "total": 60}
+        {"app": "b.exe", "name": "B", "website": "", "category": 0, "total": 100},
+        {"app": "code.exe", "name": "VS Code", "website": "", "category": 1, "total": 60}
     ], "titles": [
-        {"app": "code.exe", "name": "VS Code", "website": "", "total": 60, "title": "a"}
+        {"app": "code.exe", "name": "VS Code", "website": "", "category": 1, "total": 60, "title": "a"}
     ], "categories": [{"id": 0, "total": 100}, {"id": 1, "total": 60}]})"));
     EXPECT_EQ(status_of(client.Get("/api/totals?from=2&to=1")), 400);
 }
 
 TEST_F(ServerTest, GivesTheActiveTimeSinceTrackingStarted) {
     EXPECT_EQ(body_of(client.Get("/api/active-time?from=0&to=50")).at("total"), nullptr);
-    database.add_window({.range = range(10, 100), .window = {.app = "a.exe", .title = ""}});
-    database.add_afk(range(30, 40));
+    database.entries().add_window(
+        {.range = range(10, 100), .window = {.app = "a.exe", .title = ""}});
+    database.entries().add_afk(range(30, 40));
 
     EXPECT_EQ(body_of(client.Get("/api/active-time?from=0&to=50")).at("total"), nullptr);
     EXPECT_EQ(body_of(client.Get("/api/active-time?from=10&to=50")).at("total"), 30);
@@ -119,17 +123,17 @@ TEST_F(ServerTest, ChangesAndSavesWhetherVideosCount) {
     client.Put("/api/count-videos", R"({"countVideos": false})", "application/json");
 
     EXPECT_FALSE(controls.counts_videos());
-    EXPECT_FALSE(database.counts_videos());
+    EXPECT_FALSE(database.settings().counts_videos());
 }
 
 TEST_F(ServerTest, ChangesAndSavesExcludedApps) {
     client.Put("/api/excluded-apps/my%20app.exe", "", "application/json");
     EXPECT_TRUE(controls.hides({.app = "my app.exe"}));
-    EXPECT_EQ(database.excluded_apps(), std::vector<std::string>{"my app.exe"});
+    EXPECT_EQ(database.settings().excluded_apps(), std::vector<std::string>{"my app.exe"});
 
     client.Delete("/api/excluded-apps/my%20app.exe");
     EXPECT_FALSE(controls.hides({.app = "my app.exe"}));
-    EXPECT_TRUE(database.excluded_apps().empty());
+    EXPECT_TRUE(database.settings().excluded_apps().empty());
 }
 
 TEST_F(ServerTest, ChangesAndSavesTitleFilters) {
@@ -138,7 +142,7 @@ TEST_F(ServerTest, ChangesAndSavesTitleFilters) {
 
     const std::vector<std::string> words{"a", "bank"};
     EXPECT_EQ(controls.title_filters(), words);
-    EXPECT_EQ(database.title_filters(), words);
+    EXPECT_EQ(database.settings().title_filters(), words);
     for (const std::string body : {"nonsense", "{}", R"({"titleFilters": [1]})"}) {
         EXPECT_EQ(status_of(client.Put("/api/title-filters", body, "application/json")), 400);
     }
@@ -191,17 +195,17 @@ TEST_F(ServerTest, ChangesCategories) {
     EXPECT_EQ(status_of(client.Put(path, R"({"name": "sport"})", "application/json")), 200);
 
     send(rules.c_str(), R"({"value": "https://www.Goal.com/a?b"})");
-    const json changed = database.categories().back().rules.at(0).value;
+    const json changed = database.categories().all().back().rules.at(0).value;
     EXPECT_EQ(changed, "goal.com");
     for (const char* body : {"{}", R"({"value": " "})"}) {
         EXPECT_EQ(status_of(send(rules.c_str(), body)), 400) << body;
     }
 
-    const std::string rule = std::to_string(database.categories().back().rules.at(0).id);
+    const std::string rule = std::to_string(database.categories().all().back().rules.at(0).id);
     client.Delete("/api/category-rules/" + rule);
-    EXPECT_TRUE(database.categories().back().rules.empty());
+    EXPECT_TRUE(database.categories().all().back().rules.empty());
     client.Delete(path);
-    EXPECT_EQ(database.categories().size(), 5);
+    EXPECT_EQ(database.categories().all().size(), 5);
 }
 
 TEST_F(ServerTest, RefusesCategoriesThatDoNotExist) {
@@ -213,11 +217,12 @@ TEST_F(ServerTest, RefusesCategoriesThatDoNotExist) {
         EXPECT_EQ(status_of(client.Post(path + "/rules", rule, "application/json")), 400) << id;
         EXPECT_EQ(status_of(client.Delete(path)), 400) << id;
     }
-    EXPECT_EQ(database.categories().size(), 5);
+    EXPECT_EQ(database.categories().all().size(), 5);
 }
 
 TEST_F(ServerTest, ChoosesTheCategoryOfAnEntry) {
-    database.add_window({.range = range(0, 100), .window = {.app = "code.exe", .title = ""}});
+    database.entries().add_window(
+        {.range = range(0, 100), .window = {.app = "code.exe", .title = ""}});
     const auto put = [&](const char* body) {
         return client.Put("/api/entry-categories", body, "application/json");
     };
@@ -232,26 +237,30 @@ TEST_F(ServerTest, ChoosesTheCategoryOfAnEntry) {
 }
 
 TEST_F(ServerTest, LabelsTimeAway) {
-    database.add_afk(range(0, 100));
+    database.entries().add_afk(range(0, 100));
     const std::string path = "/api/away-label?from=0&to=100";
     client.Put(path, R"({"label": " Lunch "})", "application/json");
     EXPECT_EQ(body_of(client.Get("/api/timeline?from=0&to=50")).at("blocks").at(0).at("label"),
               "Lunch");
 
+    EXPECT_EQ(status_of(client.Put(path, "nonsense", "application/json")), 400);
+    EXPECT_EQ(database.edits().away_labels(range(0, 100)).size(), 1);
     client.Put(path, R"({"label": ""})", "application/json");
-    EXPECT_TRUE(database.away_labels(range(0, 100)).empty());
+    EXPECT_TRUE(database.edits().away_labels(range(0, 100)).empty());
 }
 
 TEST_F(ServerTest, DeletesARange) {
-    database.add_window({.range = range(0, 100), .window = {.app = "a.exe", .title = ""}});
+    database.entries().add_window(
+        {.range = range(0, 100), .window = {.app = "a.exe", .title = ""}});
     EXPECT_EQ(status_of(client.Delete("/api/entries")), 400);
     EXPECT_EQ(status_of(client.Delete("/api/entries?from=10&to=200")), 200);
-    ASSERT_EQ(database.windows(range(0, 500)).size(), 1);
-    EXPECT_EQ(database.windows(range(0, 500)).at(0).range, range(0, 10));
+    ASSERT_EQ(database.entries().windows(range(0, 500)).size(), 1);
+    EXPECT_EQ(database.entries().windows(range(0, 500)).at(0).range, range(0, 10));
 }
 
 TEST_F(ServerTest, Searches) {
-    database.add_window({.range = range(0, 100), .window = {.app = "a.exe", .title = "My notes"}});
+    database.entries().add_window(
+        {.range = range(0, 100), .window = {.app = "a.exe", .title = "My notes"}});
     const json found = body_of(client.Get("/api/search?words=NOTES%20my&since=60&since=0"));
     EXPECT_EQ(found.at("found"), 1);
     EXPECT_EQ(found.at("totals"), (json{40, 100}));
@@ -262,22 +271,23 @@ TEST_F(ServerTest, Searches) {
 }
 
 TEST_F(ServerTest, RestoresABackupWithItsSettings) {
-    database.exclude_app("private.exe");
+    database.settings().exclude_app("private.exe");
     backups.save_daily(range(0, 1).start + std::chrono::days{2});
     const json before = body_of(client.Get("/api/backups"));
     EXPECT_EQ(before.at("problem"), "");
     ASSERT_EQ(before.at("names").size(), 1);
-    database.add_afk(range(0, 100));
+    database.entries().add_afk(range(0, 100));
 
     const std::string name = before.at("names").at(0);
     EXPECT_EQ(status_of(client.Post("/api/backups/" + name + "/restore")), 200);
-    EXPECT_TRUE(database.afk(range(0, 100)).empty());
+    EXPECT_TRUE(database.entries().afk(range(0, 100)).empty());
     EXPECT_EQ(controls.excluded_apps(), std::vector<std::string>{"private.exe"});
     EXPECT_EQ(status_of(client.Post("/api/backups/unknown/restore")), 404);
 }
 
 TEST_F(ServerTest, ExportsFiles) {
-    database.add_window({.range = range(0, 100), .window = {.app = "a.exe", .title = "Notes"}});
+    database.entries().add_window(
+        {.range = range(0, 100), .window = {.app = "a.exe", .title = "Notes"}});
     for (const std::string type : {"csv", "json"}) {
         const auto file = client.Get("/api/export/" + type);
         ASSERT_EQ(status_of(file), 200);

@@ -8,6 +8,8 @@
 #include <system_error>
 #include <utility>
 
+#include "core/text.h"
+
 namespace db {
 namespace {
 
@@ -67,8 +69,7 @@ std::vector<std::string> Backups::daily_names() const {
         if (entry.path().extension() != kExtension) {
             continue;
         }
-        const std::u8string stem = entry.path().stem().u8string();
-        std::string name(stem.begin(), stem.end());
+        std::string name = core::to_utf8(entry.path().stem());
         if (is_date(name)) {
             names.push_back(std::move(name));
         }
@@ -134,7 +135,7 @@ void Backups::delete_range(const core::TimeRange& range) {
     std::exception_ptr problem;
     for (const std::string& name : all_names()) {
         try {
-            Database(file_of(name)).delete_range(range);
+            Database(file_of(name)).edits().delete_range(range);
         } catch (const DatabaseError&) {
             problem = std::current_exception();
         }

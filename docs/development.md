@@ -56,6 +56,7 @@ One difference: the deep, slow part of clang-tidy (`clang-analyzer`) skips test 
 1. Create one branch per feature or fix, named like `feat/timeline-zoom`.
 2. Open one pull request for it.
 3. Merge only when every check passes. Keep the individual commits.
+4. Delete the branch once it is merged or no longer used. GitHub deletes its own copy after a merge; delete the one on your PC with `git branch -D <name>`.
 
 ## Versions
 

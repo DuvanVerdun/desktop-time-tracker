@@ -1,19 +1,18 @@
 #include "core/controls.h"
 
 #include <algorithm>
-#include <utility>
 
 namespace core {
 
 Controls::Controls(const std::vector<std::string>& excluded_apps, bool counts_videos,
-                   std::vector<std::string> title_filters) {
-    load(excluded_apps, counts_videos, std::move(title_filters));
+                   const std::vector<std::string>& title_filters) {
+    load(excluded_apps, counts_videos, title_filters);
 }
 
 void Controls::load(const std::vector<std::string>& excluded_apps, bool counts_videos,
-                    std::vector<std::string> title_filters) {
+                    const std::vector<std::string>& title_filters) {
     set_counts_videos(counts_videos);
-    set_title_filters(std::move(title_filters));
+    set_title_filters(title_filters);
     const std::scoped_lock lock(mutex_);
     excluded_apps_ = {excluded_apps.begin(), excluded_apps.end()};
 }
@@ -57,13 +56,12 @@ void Controls::include_app(std::string_view app) {
 
 std::vector<std::string> Controls::title_filters() const {
     const std::scoped_lock lock(mutex_);
-    return title_filters_;
+    return {title_filters_.begin(), title_filters_.end()};
 }
 
-void Controls::set_title_filters(std::vector<std::string> words) {
-    std::ranges::sort(words, LessIgnoringCase{});
+void Controls::set_title_filters(const std::vector<std::string>& words) {
     const std::scoped_lock lock(mutex_);
-    title_filters_ = std::move(words);
+    title_filters_ = {words.begin(), words.end()};
 }
 
 }

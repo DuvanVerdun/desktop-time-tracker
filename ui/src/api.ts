@@ -87,15 +87,17 @@ export interface Status {
   addOnFolder: string;
 }
 
+const OLD_VERSION = "An older version of the app is running. Exit it and open it again.";
+
+/** The tracker always says what is wrong. Without an explanation, it doesn't know the request. */
+async function readProblem(response: Response): Promise<string> {
+  const text = await response.text();
+  return text === "" ? OLD_VERSION : (JSON.parse(text) as { error: string }).error;
+}
+
 async function request<Body>(path: string, options?: RequestInit): Promise<Body> {
   const response = await fetch(`/api/${path}`, options);
-  if (response.status === 404) {
-    throw new Error("An older version of the app is running. Exit it and open it again.");
-  }
-  if (!response.ok) {
-    const { error } = (await response.json()) as { error: string };
-    throw new Error(error);
-  }
+  if (!response.ok) throw new Error(await readProblem(response));
   return (await response.json()) as Body;
 }
 

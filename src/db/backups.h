@@ -38,13 +38,13 @@ class Backups {
     bool restore(std::string_view name);
 
     /// Deletes everything recorded in the range from every copy.
+    /// @throws DatabaseError if a copy is damaged, after changing all the others.
     void delete_range(const core::TimeRange& range);
 
   private:
     [[nodiscard]] std::filesystem::path file_of(std::string_view name) const;
     [[nodiscard]] std::vector<std::string> daily_names() const;
     [[nodiscard]] std::vector<std::string> all_names() const;
-    [[nodiscard]] std::filesystem::path save_unfinished() const;
 
     mutable std::mutex mutex_;
     Database* database_;

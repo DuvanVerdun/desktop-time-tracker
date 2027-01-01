@@ -102,6 +102,7 @@ TEST_F(BackupsTest, KeepsTheDataWhenACopyIsDamaged) {
 
     EXPECT_THROW(backups.restore("2026-01-01"), DatabaseError);
     EXPECT_EQ(count_windows(), 1);
+    EXPECT_FALSE(std::filesystem::exists(folder / "unfinished.tmp"));
 }
 
 TEST_F(BackupsTest, DeletesTimeFromEveryCopy) {
@@ -113,6 +114,17 @@ TEST_F(BackupsTest, DeletesTimeFromEveryCopy) {
 
     EXPECT_TRUE(backups.restore("2026-01-10"));
     EXPECT_EQ(count_windows(), 1);
+}
+
+TEST_F(BackupsTest, DeletesTimeFromTheOtherCopiesIfOneIsDamaged) {
+    Backups backups(database, folder);
+    add_window(0);
+    backups.save_daily(kNoon);
+    std::ofstream(folder / "2026-01-11.db") << std::string(5000, 'x');
+
+    EXPECT_THROW(backups.delete_range(range(0, 10)), DatabaseError);
+    EXPECT_TRUE(backups.restore("2026-01-10"));
+    EXPECT_EQ(count_windows(), 0);
 }
 
 TEST_F(BackupsTest, TellsWhyACopyFailed) {

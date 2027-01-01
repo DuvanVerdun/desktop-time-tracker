@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.30)
-project(DesktopTimeTracker VERSION 0.12.3 LANGUAGES C CXX RC)
+project(DesktopTimeTracker VERSION 0.12.4 LANGUAGES C CXX RC)
 
 option(TRACKER_ASAN "Catch memory bugs while the program runs" OFF)
 option(TRACKER_LINT "Run clang-tidy on every file that is built" OFF)

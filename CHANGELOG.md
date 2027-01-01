@@ -2,6 +2,10 @@
 
 What changed for the user in each version, newest first. The rules are in [Development](docs/development.md#versions).
 
+## 0.12.4 (2027-01-01)
+
+- Fixed: the program and the tray show the new logo. They still had the old clock.
+
 ## 0.12.3 (2027-01-01)
 
 - Fixed: the color of an app, website or title in "Overview" and in search always matches the category its time was counted in.

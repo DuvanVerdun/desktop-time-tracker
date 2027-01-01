@@ -4,6 +4,7 @@
 #include <sqlite3.h>
 
 #include <filesystem>
+#include <future>
 #include <string>
 
 namespace db {
@@ -241,6 +242,32 @@ TEST_F(DatabaseTest, UpgradesTheFirstVersionAndKeepsItsEntries) {
 
     EXPECT_EQ(windows_without_ids(upgraded), std::vector{entry});
     EXPECT_EQ(upgraded.watching(range(0, 100)), std::vector{range(12, 15)});
+}
+
+TEST_F(DatabaseTest, KeepsTheChangesOfSeveralThreadsApart) {
+    constexpr int kTimes = 200;
+    Database database(file());
+    const auto repeat = [](const auto& change) {
+        return std::async(std::launch::async, [change] {
+            for (int time = 0; time < kTimes; ++time) {
+                change(time);
+            }
+        });
+    };
+    const std::vector<std::string> words{"bank", "chat"};
+
+    auto filters = repeat([&](int) { database.set_title_filters(words); });
+    auto history =
+        repeat([&](int time) { database.add_history({}, std::vector{range(time, time + 1)}); });
+    auto entries = repeat([&](int time) {
+        database.add_window({.range = range(time, time + 1), .window = {.app = "a.exe"}});
+    });
+
+    EXPECT_NO_THROW(filters.get());
+    EXPECT_NO_THROW(history.get());
+    EXPECT_NO_THROW(entries.get());
+    EXPECT_EQ(database.windows(range(0, kTimes)).size(), kTimes);
+    EXPECT_EQ(database.afk(range(0, kTimes)).size(), kTimes);
 }
 
 TEST_F(DatabaseTest, RefusesFilesFromANewerVersion) {

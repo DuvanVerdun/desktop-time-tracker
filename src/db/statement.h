@@ -7,6 +7,7 @@
 #include <string_view>
 
 struct sqlite3;
+struct sqlite3_mutex;
 struct sqlite3_stmt;
 
 namespace db {
@@ -20,10 +21,23 @@ class DatabaseError : public std::runtime_error {
 /// Throws a DatabaseError with SQLite's description of its last problem.
 [[noreturn]] void throw_last_error(sqlite3* connection);
 
-/// Changes that are saved together or not at all.
+/// Keeps other threads from using the connection while it exists.
+class ConnectionLock {
+  public:
+    explicit ConnectionLock(sqlite3* connection);
+
+  private:
+    struct Leaver {
+        void operator()(sqlite3_mutex* mutex) const;
+    };
+
+    std::unique_ptr<sqlite3_mutex, Leaver> mutex_;
+};
+
+/// Changes that are saved together or not at all. Other threads wait until they are done.
 class Transaction {
   public:
-    /// @throws DatabaseError if another transaction is open.
+    /// @throws DatabaseError if this thread already has one open.
     explicit Transaction(sqlite3* connection);
 
     /// Undoes the changes unless they were saved.
@@ -38,6 +52,7 @@ class Transaction {
 
   private:
     sqlite3* connection_;
+    ConnectionLock lock_;
     bool open_ = true;
 };
 
@@ -45,7 +60,7 @@ class Transaction {
 /// @throws DatabaseError if it fails.
 void execute(sqlite3* connection, const char* sql);
 
-/// One SQL command and its values. It is freed automatically.
+/// One SQL command and its values. Other threads wait until it is gone.
 class Statement {
   public:
     /// @throws DatabaseError if the SQL is not valid.
@@ -73,6 +88,7 @@ class Statement {
     };
 
     sqlite3* connection_;
+    ConnectionLock lock_;
     std::unique_ptr<sqlite3_stmt, Finalizer> statement_;
     int bound_ = 0;
 };

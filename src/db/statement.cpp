@@ -12,7 +12,13 @@ void execute(sqlite3* connection, const char* sql) {
     }
 }
 
-Transaction::Transaction(sqlite3* connection) : connection_(connection) {
+ConnectionLock::ConnectionLock(sqlite3* connection) : mutex_(sqlite3_db_mutex(connection)) {
+    sqlite3_mutex_enter(mutex_.get());
+}
+
+void ConnectionLock::Leaver::operator()(sqlite3_mutex* mutex) const { sqlite3_mutex_leave(mutex); }
+
+Transaction::Transaction(sqlite3* connection) : connection_(connection), lock_(connection) {
     execute(connection_, "BEGIN IMMEDIATE");
 }
 
@@ -31,7 +37,8 @@ void Statement::Finalizer::operator()(sqlite3_stmt* statement) const {
     sqlite3_finalize(statement);
 }
 
-Statement::Statement(sqlite3* connection, std::string_view sql) : connection_(connection) {
+Statement::Statement(sqlite3* connection, std::string_view sql)
+    : connection_(connection), lock_(connection) {
     sqlite3_stmt* statement = nullptr;
     const int result = sqlite3_prepare_v2(connection, sql.data(), static_cast<int>(sql.size()),
                                           &statement, nullptr);

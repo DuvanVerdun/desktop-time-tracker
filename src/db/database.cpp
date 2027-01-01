@@ -99,17 +99,6 @@ struct CopyCloser {
     void operator()(sqlite3_backup* copy) const { sqlite3_backup_finish(copy); }
 };
 
-struct MutexLeaver {
-    void operator()(sqlite3_mutex* mutex) const { sqlite3_mutex_leave(mutex); }
-};
-
-/// Makes other threads wait before using the connection.
-std::unique_ptr<sqlite3_mutex, MutexLeaver> lock(sqlite3* connection) {
-    sqlite3_mutex* mutex = sqlite3_db_mutex(connection);
-    sqlite3_mutex_enter(mutex);
-    return std::unique_ptr<sqlite3_mutex, MutexLeaver>(mutex);
-}
-
 }
 
 void Database::Closer::operator()(sqlite3* connection) const { sqlite3_close_v2(connection); }
@@ -473,7 +462,7 @@ void Database::copy_to(const std::filesystem::path& file) const {
 
 void Database::replace_with(const std::filesystem::path& file) {
     const Database source(file);
-    const auto alone = lock(connection_.get());
+    const ConnectionLock alone(connection_.get());
     std::unique_ptr<sqlite3_backup, CopyCloser> copy(
         sqlite3_backup_init(connection_.get(), "main", source.connection_.get(), "main"));
     if (!copy) {

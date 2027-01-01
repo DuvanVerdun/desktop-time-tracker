@@ -21,4 +21,9 @@ add_unit_tests(db_tests SOURCES db/backups_test.cpp db/database_test.cpp LIBRARI
 add_unit_tests(tracker_tests
     SOURCES tracker/autostart_test.cpp tracker/options_test.cpp tracker/sampler_test.cpp tracker/text_test.cpp
     LIBRARIES tracker_parts)
-add_unit_tests(server_tests SOURCES server/export_test.cpp server/server_test.cpp LIBRARIES server web_libraries)
+add_unit_tests(server_tests
+    SOURCES server/answers_test.cpp server/category_routes_test.cpp server/data_routes_test.cpp server/edit_routes_test.cpp server/export_test.cpp
+        server/history_routes_test.cpp server/server_test.cpp server/tracking_routes_test.cpp
+    LIBRARIES server web_libraries)
+target_include_directories(server_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_definitions(server_tests PRIVATE ANSWERS_FOLDER="${CMAKE_CURRENT_SOURCE_DIR}/server/answers")

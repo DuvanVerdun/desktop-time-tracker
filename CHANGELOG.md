@@ -2,6 +2,17 @@
 
 What changed for the user in each version, newest first. The rules are in [Development](docs/development.md#versions).
 
+## 0.12.3 (2027-01-01)
+
+- Fixed: the color of an app, website or title in "Overview" and in search always matches the category its time was counted in.
+- Fixed: deleting time reaches every backup, even if one of them is damaged. The app then says which problem it found.
+- Fixed: changes made at the same moment no longer get in each other's way.
+- Fixed: tracking continues if you cancel turning off or restarting the PC.
+- Fixed: the app says so if the browser can't be opened, and keeps tracking if "Start with Windows" can't be read.
+- Fixed: the page shows why a request was refused, instead of always asking you to restart the app.
+- Fixed: the same title filter written twice, such as "Bank" and "bank", is kept once.
+- Fixed: Settings no longer says that a backup failed when it only lost the connection.
+
 ## 0.12.2 (2026-12-31)
 
 - Changed: pointing at "Active time" shows the category, the time, the hours and the apps in separate columns, with the most used apps first.

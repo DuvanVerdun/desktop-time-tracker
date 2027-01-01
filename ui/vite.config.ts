@@ -14,7 +14,7 @@ export default defineConfig({
     projects: [
       {
         extends: true,
-        test: { name: "logic", include: ["src/**/*.test.ts"], environment: "node" },
+        test: { name: "logic", include: ["{src,extension}/**/*.test.ts"], environment: "node" },
       },
       {
         extends: true,

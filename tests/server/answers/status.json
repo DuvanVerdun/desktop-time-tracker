@@ -1,0 +1,8 @@
+{
+  "addOnConnected": false,
+  "addOnFolder": "app\\extension",
+  "countVideos": true,
+  "excludedApps": ["secret.exe"],
+  "paused": false,
+  "titleFilters": ["bank"]
+}

@@ -6,8 +6,8 @@
     "dev": "vite",
     "sample": "vite --mode sample --open",
     "build": "vite build",
-    "format": "prettier --write . ../extension",
-    "check": "tsc --noEmit && eslint . --max-warnings 0 && prettier --check . ../extension && vitest run"
+    "format": "prettier --write . ../extension ../tests",
+    "check": "tsc --noEmit && eslint . --max-warnings 0 && prettier --check . ../extension ../tests && vitest run"
   },
   "dependencies": {
     "@fontsource-variable/figtree": "^6.0.1",

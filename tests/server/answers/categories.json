@@ -1,0 +1,25 @@
+{
+  "categories": [
+    {
+      "id": 6,
+      "name": "Work",
+      "rules": [
+        {
+          "id": 1,
+          "kind": "app",
+          "value": "Editor"
+        },
+        {
+          "id": 2,
+          "kind": "website",
+          "value": "example.com"
+        },
+        {
+          "id": 3,
+          "kind": "title",
+          "value": "report"
+        }
+      ]
+    }
+  ]
+}

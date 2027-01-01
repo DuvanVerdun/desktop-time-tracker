@@ -20,7 +20,26 @@ Windows -> tracker -> core -> db (SQLite file)
 | `ui` | The page | The server's API only |
 | `extension` | The Chrome add-on: tells which page is in front | The server's API only |
 
-Only `src/tracker` calls Windows to read activity, so `core` can be tested with invented data.
+`scripts/structure.ps1` checks this table on every commit. To change it, change both.
+
+### How they stay apart
+
+- **Windows:** only `src/tracker` reads activity from Windows, so `core` can be tested with invented data.
+- **Storage:** `core` saves through an interface, `EntryStore`, and `db` implements it. The storage can be swapped without touching the rules.
+- **Time:** the rules in `core` receive the current time and never ask for it, so tests can choose it.
+- **Rules:** `core` decides, and the page shows. For example, the page never works out the category of a window by itself.
+- **Errors:** a request that can't be answered throws a `RequestError`. One place in `server.cpp` turns every error into an answer with a reason.
+- **Answers:** `tests/server/answers` has one example of each main answer. The server is tested to give exactly those, and the page to understand them, so they can't drift apart.
+
+### Inside the page
+
+| Folder of `ui/src` | Job | May use |
+|---|---|---|
+| `model` | Calculations without React: time, sessions, totals | `api.ts` |
+| `shared` | Small components and hooks that several places use | `model` |
+| `overview`, `timeline`, `settings`, `search`, `page` | One part of the page each, with its styles and tests | `api.ts`, `model`, `shared`, never each other |
+| `sample` | Stands in for the tracker, with invented data. It is not part of the built app | `api.ts`, `model` |
+| `testing` | The invented tracker for tests | Only tests use it |
 
 ## Recording
 
@@ -61,7 +80,7 @@ Each window entry has one category. It is the one the user chose for that entry 
 
 The user only writes a text, and `core` finds out the kind of rule. It is an app if it was recorded before, is in a category or ends in `.exe`. It is a website if it looks like an address. Anything else is a part of a title.
 
-The same rule can't be in two categories: adding it to one takes it from the other. The first categories are in the upgrade steps of `src/db/database.cpp`.
+The same rule can't be in two categories: adding it to one takes it from the other. The first categories are in the upgrade steps of `src/db/schema.cpp`.
 
 ## Editing
 
@@ -114,7 +133,7 @@ The tray menu adds or removes the program in the current user's `Run` list in th
 | Request | Job |
 |---|---|
 | `GET /api/timeline?from=&to=` | Blocks between two times, with AFK and watching time already applied |
-| `GET /api/totals?from=&to=` | Active time per category, app and website between two times, and the most used titles |
+| `GET /api/totals?from=&to=` | Active time per category, app and website between two times, and the most used titles. Each has the category of most of its time |
 | `GET /api/active-time?from=&to=` | Only the sum, for the trend |
 | `POST /api/import-activitywatch` | Import from ActivityWatch |
 | `GET /api/status` | What is recorded now, and whether the add-on works |
@@ -146,7 +165,6 @@ Any website open in the browser can try to reach a local server. Ours accepts co
 - Time spent watching is striped.
 - Very short visits share one line in "By app". A very short session is drawn long enough to fit its name, and the next one starts after it.
 - A color always means a category. Names are always shown, because apps of one category share its color.
-- `ui/src/sample` stands in for the tracker, with invented data. It is not part of the built app.
 
 ## Windows traps
 

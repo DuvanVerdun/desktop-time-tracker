@@ -5,6 +5,7 @@ What changed for the user in each version, newest first. The rules are in [Devel
 ## 0.12.6 (2027-01-01)
 
 - Fixed: long titles in "Most used" no longer push the percentages out of the card.
+- Fixed: the lines in "Activities" no longer cross, even with many small categories.
 
 ## 0.12.5 (2027-01-01)
 

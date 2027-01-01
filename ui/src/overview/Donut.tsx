@@ -5,6 +5,7 @@ import { sum } from "../model/sums";
 import { formatDuration } from "../model/time";
 import { formatShare } from "../shared/Bars";
 import { arcPath, pointAt, spread } from "./arcs";
+import { leadersOf } from "./leaders";
 import type { CategoryTotal } from "./parts";
 
 const RADIUS = 96;
@@ -14,6 +15,7 @@ const GAP = 0.006;
 const LABEL_HEIGHT = 40;
 const LABEL_X = OUTSIDE + 26;
 const LOWEST_LABEL = 142;
+const LEADERS = { radius: OUTSIDE + 6, labelX: LABEL_X - 4 };
 
 interface Props {
   totals: CategoryTotal[];
@@ -41,14 +43,16 @@ export function Donut(props: Props) {
   const labels = [true, false].flatMap((isRight) => {
     const side = slices
       .filter((slice) => slice.isRight === isRight)
-      .map((slice) => ({ ...slice, ...pointAt(slice.middle, OUTSIDE + 6) }))
-      .toSorted((a, b) => a.y - b.y);
+      .map((slice) => ({ ...slice, turn: isRight ? slice.middle : 1 - slice.middle }))
+      .toSorted((a, b) => a.turn - b.turn);
     const places = spread(
-      side.map(({ y }) => y),
+      side.map(({ turn }) => pointAt(turn, LEADERS.radius).y),
       LABEL_HEIGHT,
       LOWEST_LABEL,
     );
-    return side.map((slice, index) => ({ ...slice, labelY: places[index] ?? slice.y }));
+    const placed = side.map((slice, index) => ({ ...slice, labelY: places[index] ?? 0 }));
+    const leaders = leadersOf(placed, LEADERS);
+    return placed.map((slice, index) => ({ ...slice, leader: leaders[index] ?? [] }));
   });
   const chosen = slices.find(({ category }) => category === spotlight);
   return (
@@ -96,13 +100,13 @@ export function Donut(props: Props) {
             }}
           />
         ))}
-        {labels.map(({ category, total, x, y, labelY, isRight }) => {
+        {labels.map(({ category, total, labelY, isRight, leader }) => {
           const side = isRight ? 1 : -1;
           return (
             <g key={category} textAnchor={isRight ? "start" : "end"}>
-              <path
+              <polyline
                 className="leader"
-                d={`M${String(x)} ${String(y)}L${String(side * (LABEL_X - 8))} ${String(labelY)}h${String(side * 4)}`}
+                points={leader.map(({ x, y }) => `${String(side * x)},${String(y)}`).join(" ")}
                 style={{ stroke: categoryColor(category) }}
               />
               <text className="slice-name" x={side * LABEL_X} y={labelY - 1}>

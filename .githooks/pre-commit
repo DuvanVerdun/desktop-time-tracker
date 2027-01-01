@@ -1,5 +1,5 @@
 #!/bin/sh
-check() { powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1 "$1"; }
+check() { powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1 "$1" -ChangedSince HEAD; }
 
 failed=0
 check style & style=$!

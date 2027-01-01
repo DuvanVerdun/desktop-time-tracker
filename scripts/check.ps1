@@ -1,5 +1,9 @@
-param([ValidateSet('style', 'cpp', 'ui', 'all')][string]$Part = 'all')
+param(
+    [ValidateSet('style', 'cpp', 'ui', 'all')][string]$Part = 'all',
+    [string]$ChangedSince
+)
 . "$PSScriptRoot\env.ps1"
+. "$PSScriptRoot\changes.ps1"
 . "$PSScriptRoot\structure.ps1"
 
 function Test-Style {
@@ -26,6 +30,11 @@ function Test-Cpp {
 function Test-Ui {
     if (-not (Test-Path ui/node_modules)) { Invoke-Tool npm.cmd --prefix ui ci }
     Invoke-Tool npm.cmd --prefix ui run check
+}
+
+if ($ChangedSince -and $Part -in 'cpp', 'ui' -and (Test-OnlyDocs (Get-ChangedFiles $ChangedSince))) {
+    Write-Output "Check skipped, only docs changed: $Part"
+    exit 0
 }
 
 if ($Part -in 'style', 'all') { Test-Style; Test-Structure }

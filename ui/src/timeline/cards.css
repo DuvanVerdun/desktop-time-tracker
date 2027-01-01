@@ -114,9 +114,12 @@
   font-weight: 500;
 }
 
+.session-details .bars {
+  --longest-name: 136px;
+}
+
 .session-details .bars th {
   min-width: 0;
-  max-width: 120px;
 }
 
 .session-details .bars tr {

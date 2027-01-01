@@ -105,14 +105,22 @@
 }
 
 .bars {
-  width: 100%;
-  border-collapse: collapse;
+  --longest-name: 236px;
+
+  display: block;
+}
+
+.bars.long {
+  --longest-name: 436px;
+}
+
+.bars tbody {
+  display: grid;
+  grid-template-columns: fit-content(var(--longest-name)) minmax(60px, 1fr) auto auto;
 }
 
 .bars th {
-  width: 1%;
   min-width: 120px;
-  max-width: 220px;
   padding-right: 16px;
   font-weight: inherit;
   text-align: left;
@@ -121,16 +129,12 @@
   white-space: nowrap;
 }
 
-.bars.long th {
-  max-width: 420px;
-}
-
 .bars tr {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
   height: 34px;
-}
-
-.bar-cell {
-  min-width: 60px;
 }
 
 .bar {
@@ -141,7 +145,6 @@
 }
 
 .number {
-  width: 1%;
   padding-left: 16px;
   text-align: right;
   white-space: nowrap;

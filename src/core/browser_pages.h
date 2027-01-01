@@ -39,6 +39,8 @@ class BrowserPages {
         TimePoint at;
     };
 
+    [[nodiscard]] bool has_recent(TimePoint now) const;
+
     mutable std::mutex mutex_;
     std::map<std::string, Report> reports_;
 };

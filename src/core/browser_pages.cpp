@@ -25,15 +25,22 @@ void BrowserPages::report(const std::string& profile, std::optional<Page> page, 
 
 bool BrowserPages::connected(TimePoint now) const {
     const std::scoped_lock lock(mutex_);
+    return has_recent(now);
+}
+
+bool BrowserPages::has_recent(TimePoint now) const {
     return std::ranges::any_of(
         reports_, [&](const auto& report) { return is_recent(report.second.at, now); });
 }
 
 void BrowserPages::complete(Sample& sample) const {
-    if (!sample.window || fold_case(sample.window->app) != kBrowser || !connected(sample.at)) {
+    if (!sample.window || fold_case(sample.window->app) != kBrowser) {
         return;
     }
     const std::scoped_lock lock(mutex_);
+    if (!has_recent(sample.at)) {
+        return;
+    }
     std::optional<Report> newest;
     for (const auto& [profile, report] : reports_) {
         const bool in_front = report.page && is_recent(report.at, sample.at);

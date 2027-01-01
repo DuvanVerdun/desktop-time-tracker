@@ -28,6 +28,9 @@ TEST(ControlsTest, HidesWindowsWithAFilteredWord) {
     EXPECT_TRUE(controls.hides({.app = "a.exe", .title = "", .address = "https://bank.com"}));
     EXPECT_FALSE(controls.hides({.app = "bank.exe", .title = "Notes"}));
 
+    controls.set_title_filters({"bank", "chat", "Bank"});
+    EXPECT_EQ(controls.title_filters(), (std::vector<std::string>{"bank", "chat"}));
+
     controls.set_title_filters({});
     EXPECT_FALSE(controls.hides({.app = "a.exe", .title = "bank"}));
 }

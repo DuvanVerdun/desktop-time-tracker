@@ -16,10 +16,11 @@ void Recorder::record(const Sample& sample) {
     const std::scoped_lock lock(mutex_);
     const bool has_gap =
         tracking_since_ && (sample.at < last_sample_ || sample.at - last_sample_ > kLongestGap);
-    if (has_gap || !may_track(sample)) {
+    const bool tracks = may_track(sample);
+    if (has_gap || !tracks) {
         close_all();
     }
-    if (!may_track(sample)) {
+    if (!tracks) {
         return;
     }
     if (!tracking_since_) {

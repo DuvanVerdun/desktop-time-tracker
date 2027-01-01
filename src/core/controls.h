@@ -18,11 +18,11 @@ class Controls {
   public:
     /// Starts unpaused, with these apps excluded and these words filtered.
     explicit Controls(const std::vector<std::string>& excluded_apps, bool counts_videos = true,
-                      std::vector<std::string> title_filters = {});
+                      const std::vector<std::string>& title_filters = {});
 
     /// Replaces everything but the pause.
     void load(const std::vector<std::string>& excluded_apps, bool counts_videos,
-              std::vector<std::string> title_filters);
+              const std::vector<std::string>& title_filters);
 
     /// Tells whether tracking is paused.
     [[nodiscard]] bool paused() const;
@@ -49,18 +49,18 @@ class Controls {
     /// Tracks an excluded app again.
     void include_app(std::string_view app);
 
-    /// Returns the filtered words in alphabetical order.
+    /// Returns the filtered words in alphabetical order. The same word appears only once.
     [[nodiscard]] std::vector<std::string> title_filters() const;
 
     /// Replaces the filtered words.
-    void set_title_filters(std::vector<std::string> words);
+    void set_title_filters(const std::vector<std::string>& words);
 
   private:
     std::atomic<bool> paused_ = false;
     std::atomic<bool> counts_videos_ = true;
     mutable std::mutex mutex_;
     std::set<std::string, LessIgnoringCase> excluded_apps_;
-    std::vector<std::string> title_filters_;
+    std::set<std::string, LessIgnoringCase> title_filters_;
 };
 
 }

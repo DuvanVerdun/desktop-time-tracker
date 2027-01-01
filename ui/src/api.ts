@@ -1,4 +1,4 @@
-import type { Range } from "./time";
+import type { Range } from "./model/time";
 
 /** The app and title of a window. */
 export interface Window {
@@ -34,6 +34,8 @@ export interface PlaceTotal {
   app: string;
   name: string;
   website: string;
+  /** The category of most of its time. */
+  category: number;
   total: number;
 }
 
@@ -69,6 +71,7 @@ export interface CategoryChoice {
 /** Everything done in one title, or a labeled time away. The times are those of the last use. */
 export interface SearchResult {
   window: Window | null;
+  category: number;
   label: string;
   total: number;
   start: number;

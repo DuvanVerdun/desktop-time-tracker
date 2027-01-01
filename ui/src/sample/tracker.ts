@@ -1,8 +1,10 @@
 import type { Block, Category, CategoryChoice, SearchResult, Status, Totals } from "../api";
-import { placeOf } from "../apps";
-import { findCategory } from "../categories";
-import { dayRange, type Range } from "../time";
+import { placeOf } from "../model/apps";
+import { mainCategory } from "../model/lanes";
+import { sum } from "../model/sums";
+import { dayRange, lengthOf, type Range } from "../model/time";
 import { inventDay } from "./day";
+import { findCategory } from "./findCategory";
 
 const LONGEST_HISTORY = 420;
 const RESULTS_SHOWN = 50;
@@ -42,7 +44,7 @@ export class SampleTracker {
 
   /** Answers a request like the server of the real tracker. */
   answer(url: string, method: string, body: string): unknown {
-    const { pathname, searchParams } = new URL(url, window.location.origin);
+    const { pathname, searchParams } = new URL(url, "http://sample");
     const [, , name = "", id = "", action] = pathname.split("/").map(decodeURIComponent);
     const range = { start: Number(searchParams.get("from")), end: Number(searchParams.get("to")) };
     const sent = (body ? JSON.parse(body) : {}) as Record<string, unknown>;
@@ -53,7 +55,7 @@ export class SampleTracker {
         return this.totals(range);
       case "active-time":
         return {
-          total: range.start < firstDay() ? null : sum(this.active(untilEndOfDay(range))),
+          total: range.start < firstDay() ? null : timeOf(this.active(untilEndOfDay(range))),
         };
       case "search":
         return this.search(searchParams.get("words") ?? "", searchParams.getAll("since"));
@@ -168,15 +170,20 @@ export class SampleTracker {
     return {
       places: group(blocks, ({ window }) => placeOf(window)).map((same) => ({
         ...same[0].window,
-        total: sum(same),
+        category: mainCategory(same) ?? 0,
+        total: timeOf(same),
       })),
       categories: group(blocks, ({ category }) => String(category)).map((same) => ({
         id: same[0].category,
-        total: sum(same),
+        total: timeOf(same),
       })),
       titles: group(blocks, ({ window }) => window.title)
         .slice(0, 10)
-        .map((same) => ({ ...same[0].window, total: sum(same) })),
+        .map((same) => ({
+          ...same[0].window,
+          category: mainCategory(same) ?? 0,
+          total: timeOf(same),
+        })),
     };
   }
 
@@ -189,14 +196,14 @@ export class SampleTracker {
     const results = group(found, ({ window, label }) => window?.title ?? label)
       .map((same): SearchResult => {
         const last = same.at(-1) ?? same[0];
-        const { window, label, start, end } = last;
-        return { window, label, start, end, total: sum(same) };
+        const { window, category, label, start, end } = last;
+        return { window, category, label, start, end, total: timeOf(same) };
       })
       .sort((a, b) => b.start - a.start);
     return {
       found: results.length,
       results: results.slice(0, RESULTS_SHOWN),
-      totals: since.map((moment) => sum(found.filter(({ start }) => start >= Number(moment)))),
+      totals: since.map((moment) => timeOf(found.filter(({ start }) => start >= Number(moment)))),
     };
   }
 }
@@ -214,8 +221,8 @@ function overlaps(a: Range, b: Range): boolean {
   return a.start < b.end && a.end > b.start;
 }
 
-function sum(ranges: Range[]): number {
-  return ranges.reduce((total, { start, end }) => total + end - start, 0);
+function timeOf(ranges: Range[]): number {
+  return sum(ranges.map(lengthOf));
 }
 
 /** Puts items with the same key together, the longest groups first. */
@@ -229,7 +236,7 @@ function group<Item extends Range>(
     if (same) same.push(item);
     else groups.set(keyOf(item), [item]);
   }
-  return [...groups.values()].sort((a, b) => sum(b) - sum(a));
+  return [...groups.values()].sort((a, b) => timeOf(b) - timeOf(a));
 }
 
 /** Makes the page talk to a sample tracker instead of the real one. */

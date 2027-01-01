@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Block, Totals } from "../api";
-import { dayRange } from "../time";
+import { dayRange } from "../model/time";
 import { SampleTracker } from "./tracker";
 
 const { start, end } = dayRange(Date.now());

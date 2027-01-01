@@ -12,7 +12,7 @@
 
 ## Build and run
 
-Exit the app before building it. Run commands from the project folder in PowerShell.
+Exit the app before building it. Building replaces it and removes old copies of the program. Run commands from the project folder in PowerShell.
 
 | Goal | Command |
 |---|---|

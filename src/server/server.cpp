@@ -58,14 +58,19 @@ std::string trim(const std::string& text) {
                : text.substr(start, text.find_last_not_of(" \t") - start + 1);
 }
 
-std::optional<core::TimePoint> parse_time(const std::string& text) {
-    std::int64_t ms = 0;
+std::optional<std::int64_t> parse_number(const std::string& text) {
+    std::int64_t number = 0;
     const char* end = std::to_address(text.end());
-    const auto result = std::from_chars(text.data(), end, ms);
+    const auto result = std::from_chars(text.data(), end, number);
     if (text.empty() || result.ec != std::errc{} || result.ptr != end) {
         return std::nullopt;
     }
-    return core::TimePoint{std::chrono::milliseconds{ms}};
+    return number;
+}
+
+std::optional<core::TimePoint> parse_time(const std::string& text) {
+    const auto ms = parse_number(text);
+    return ms ? std::optional(core::TimePoint{std::chrono::milliseconds{*ms}}) : std::nullopt;
 }
 
 json to_json(const core::Category& category) {
@@ -87,11 +92,18 @@ std::optional<std::string> read_text(const httplib::Request& request, const char
     return text.empty() ? std::nullopt : std::optional(std::move(text));
 }
 
+/// Thrown when a request can't be understood. Its text tells what to send instead.
+class BadRequest : public std::runtime_error {
+  public:
+    using std::runtime_error::runtime_error;
+};
+
 core::CategoryId read_id(const httplib::Request& request) {
-    const std::string& text = request.path_params.at("id");
-    core::CategoryId id = 0;
-    std::from_chars(text.data(), std::to_address(text.end()), id);
-    return id;
+    const auto id = parse_number(request.path_params.at("id"));
+    if (!id || *id <= core::kOther) {
+        throw BadRequest("Send the id of a category or a rule.");
+    }
+    return *id;
 }
 
 json to_json(const std::optional<core::Window>& window) {
@@ -241,6 +253,8 @@ class Server::Implementation {
                                        const std::exception_ptr& error) {
             try {
                 std::rethrow_exception(error);
+            } catch (const BadRequest& problem) {
+                refuse(response, httplib::StatusCode::BadRequest_400, problem.what());
             } catch (const std::exception& problem) {
                 refuse(response, httplib::StatusCode::InternalServerError_500, problem.what());
             }
@@ -463,7 +477,7 @@ class Server::Implementation {
             }
             std::erase(words, "");
             database_->set_title_filters(words);
-            controls_->set_title_filters(std::move(words));
+            controls_->set_title_filters(words);
             give_status(response);
         } catch (const json::exception&) {
             refuse(response, httplib::StatusCode::BadRequest_400,

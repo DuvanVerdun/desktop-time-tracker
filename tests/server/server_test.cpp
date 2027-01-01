@@ -204,6 +204,18 @@ TEST_F(ServerTest, ChangesCategories) {
     EXPECT_EQ(database.categories().size(), 5);
 }
 
+TEST_F(ServerTest, RefusesCategoriesThatDoNotExist) {
+    const std::string name = R"({"name": "Sport"})";
+    const std::string rule = R"({"value": "goal.com"})";
+    for (const std::string id : {"0", "x", "1x"}) {
+        const std::string path = "/api/categories/" + id;
+        EXPECT_EQ(status_of(client.Put(path, name, "application/json")), 400) << id;
+        EXPECT_EQ(status_of(client.Post(path + "/rules", rule, "application/json")), 400) << id;
+        EXPECT_EQ(status_of(client.Delete(path)), 400) << id;
+    }
+    EXPECT_EQ(database.categories().size(), 5);
+}
+
 TEST_F(ServerTest, ChoosesTheCategoryOfAnEntry) {
     database.add_window({.range = range(0, 100), .window = {.app = "code.exe", .title = ""}});
     const auto put = [&](const char* body) {

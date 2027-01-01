@@ -113,8 +113,12 @@ LRESULT Tray::handle(UINT message, WPARAM first, LPARAM second) {
                 show_menu();
             }
             return 0;
-        case WM_CLOSE:
         case WM_ENDSESSION:
+            if (first != FALSE) {
+                PostQuitMessage(0);
+            }
+            return 0;
+        case WM_CLOSE:
             PostQuitMessage(0);
             return 0;
         default:

@@ -2,37 +2,16 @@
 
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <string>
 #include <string_view>
+#include <vector>
 
-struct sqlite3;
-struct sqlite3_mutex;
+#include "core/time_range.h"
+#include "db/connection.h"
+
 struct sqlite3_stmt;
 
 namespace db {
-
-/// Thrown when SQLite reports a problem.
-class DatabaseError : public std::runtime_error {
-  public:
-    using std::runtime_error::runtime_error;
-};
-
-/// Throws a DatabaseError with SQLite's description of its last problem.
-[[noreturn]] void throw_last_error(sqlite3* connection);
-
-/// Keeps other threads from using the connection while it exists.
-class ConnectionLock {
-  public:
-    explicit ConnectionLock(sqlite3* connection);
-
-  private:
-    struct Leaver {
-        void operator()(sqlite3_mutex* mutex) const;
-    };
-
-    std::unique_ptr<sqlite3_mutex, Leaver> mutex_;
-};
 
 /// Changes that are saved together or not at all. Other threads wait until they are done.
 class Transaction {
@@ -72,6 +51,12 @@ class Statement {
     /// Fills the next `?` in the SQL.
     Statement& bind(std::string_view value);
 
+    /// Fills the next `?` in the SQL.
+    Statement& bind(core::TimePoint value);
+
+    /// Fills the next two `?` in the SQL, with the start and the end.
+    Statement& bind(const core::TimeRange& value);
+
     /// Moves to the next row.
     /// @return False when there are no more rows.
     bool step();
@@ -81,6 +66,12 @@ class Statement {
 
     /// Reads text from the current row.
     [[nodiscard]] std::string text(int column) const;
+
+    /// Reads a time from the current row.
+    [[nodiscard]] core::TimePoint time(int column) const;
+
+    /// Reads a start and an end from the first two columns of the current row.
+    [[nodiscard]] core::TimeRange range() const;
 
   private:
     struct Finalizer {
@@ -92,5 +83,8 @@ class Statement {
     std::unique_ptr<sqlite3_stmt, Finalizer> statement_;
     int bound_ = 0;
 };
+
+/// Returns the first column of every row.
+std::vector<std::string> read_texts(sqlite3* connection, std::string_view sql);
 
 }

@@ -57,6 +57,17 @@ TEST(TotalsTest, AddsUpEachTitleOfAPlace) {
              .title = "Notes"}}));
 }
 
+TEST(TotalsTest, GivesEachPlaceAndTitleTheCategoryOfMostOfItsTime) {
+    std::vector<Block> blocks{titled(0, 10, "a.exe", "Notes"), titled(10, 25, "a.exe", "Notes"),
+                              titled(25, 31, "a.exe", "Notes")};
+    blocks.at(0).category = 7;
+    blocks.at(1).category = 3;
+    blocks.at(2).category = 7;
+
+    EXPECT_EQ(total_per_place(blocks).at(0).category, 7);
+    EXPECT_EQ(total_per_title(blocks).at(0).place.category, 7);
+}
+
 TEST(TotalsTest, AddsUpTheActiveTime) {
     Block away = block(30, 1000, "");
     away.window.reset();

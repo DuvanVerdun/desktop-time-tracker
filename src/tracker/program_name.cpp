@@ -1,17 +1,13 @@
 #include "tracker/program_name.h"
 
 #include <filesystem>
-#include <memory>
+
+#include "tracker/handle.h"
 
 namespace tracker {
 namespace {
 
 constexpr DWORD kLongestPath = 32'768;
-
-struct HandleCloser {
-    void operator()(HANDLE handle) const { CloseHandle(handle); }
-};
-using Handle = std::unique_ptr<void, HandleCloser>;
 
 }
 

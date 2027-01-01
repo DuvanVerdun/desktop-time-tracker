@@ -29,7 +29,7 @@ class Tray {
     };
 
     /// The controls must outlive the tray.
-    /// @throws std::system_error if Windows refuses to create the icon.
+    /// @throws std::system_error if Windows refuses to create its window or timer.
     Tray(HINSTANCE program, core::Controls& controls, Actions actions);
     ~Tray();
     Tray(const Tray&) = delete;

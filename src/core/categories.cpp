@@ -29,6 +29,13 @@ std::optional<RuleKind> to_rule_kind(std::string_view text) {
     return static_cast<RuleKind>(std::distance(kRuleKinds.begin(), found));
 }
 
+bool is_name_taken(std::string_view name, CategoryId id, std::span<const Category> categories) {
+    const std::string folded = fold_case(name);
+    return folded == "other" || std::ranges::any_of(categories, [&](const Category& category) {
+               return category.id != id && fold_case(category.name) == folded;
+           });
+}
+
 CategoryRule guess_rule(std::string_view text, std::span<const std::string> apps) {
     const std::string folded = fold_case(text);
     const std::string name = fold_case(app_name(text));

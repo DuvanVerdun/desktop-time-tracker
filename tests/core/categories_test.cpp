@@ -45,6 +45,14 @@ TEST(CategoriesTest, GuessesWhatATextMeans) {
     EXPECT_EQ(guess("vol. 2"), "title vol. 2");
 }
 
+TEST(CategoriesTest, KeepsNamesApart) {
+    EXPECT_TRUE(is_name_taken("WORK", kOther, categories()));
+    EXPECT_TRUE(is_name_taken("Work", kFun, categories()));
+    EXPECT_TRUE(is_name_taken("other", kOther, categories()));
+    EXPECT_FALSE(is_name_taken("work", kWork, categories()));
+    EXPECT_FALSE(is_name_taken("Sport", kOther, categories()));
+}
+
 TEST(CategoriesTest, MatchesAppsByAnyOfTheirNames) {
     EXPECT_EQ(category_of({.app = "Code.exe"}), kWork);
     EXPECT_EQ(category_of({.app = "Tool.EXE"}), kWork);

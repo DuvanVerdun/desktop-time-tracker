@@ -7,6 +7,7 @@
 #include <string_view>
 #include <vector>
 
+#include "core/categories.h"
 #include "core/timeline.h"
 
 namespace core {
@@ -16,6 +17,9 @@ struct SearchResult {
     /// Nothing for a time away.
     std::optional<Window> window;
     std::string label;
+
+    /// The one of the last use.
+    CategoryId category = kOther;
     std::chrono::milliseconds total{0};
     TimeRange last;
 
@@ -40,6 +44,7 @@ std::chrono::milliseconds total_since(TimePoint since, std::span<const TimeRange
 /// @param windows Sorted by start, without overlaps.
 /// @param afk Sorted by start.
 Found search(std::string_view query, std::span<const WindowEntry> windows,
-             std::span<const TimeRange> afk, std::span<const AwayLabel> labels);
+             std::span<const TimeRange> afk, std::span<const AwayLabel> labels,
+             const Categorizer& categorizer);
 
 }

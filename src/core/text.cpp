@@ -31,6 +31,11 @@ std::string fold_case(std::string_view text) {
     return folded;
 }
 
+std::string to_utf8(const std::filesystem::path& path) {
+    const std::u8string text = path.u8string();
+    return {text.begin(), text.end()};
+}
+
 bool LessIgnoringCase::operator()(std::string_view a, std::string_view b) const {
     return fold_case(a) < fold_case(b);
 }

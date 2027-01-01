@@ -1,6 +1,7 @@
 #include "core/search.h"
 
 #include <algorithm>
+#include <iterator>
 #include <map>
 #include <sstream>
 #include <tuple>
@@ -10,8 +11,6 @@
 
 namespace core {
 namespace {
-
-constexpr TimeRange kAllTime{.start = TimePoint::min(), .end = TimePoint::max()};
 
 std::vector<std::string> split_words(std::string_view query) {
     std::istringstream stream(fold_case(query));
@@ -42,7 +41,8 @@ std::chrono::milliseconds total_since(TimePoint since, std::span<const TimeRange
 }
 
 Found search(std::string_view query, std::span<const WindowEntry> windows,
-             std::span<const TimeRange> afk, std::span<const AwayLabel> labels) {
+             std::span<const TimeRange> afk, std::span<const AwayLabel> labels,
+             const Categorizer& categorizer) {
     const std::vector<std::string> words = split_words(query);
     if (words.empty()) {
         return {};
@@ -56,14 +56,17 @@ Found search(std::string_view query, std::span<const WindowEntry> windows,
 
     Found found;
     std::map<std::tuple<std::string, std::string, std::string>, SearchResult> groups;
-    for (const Block& block : build_timeline(kAllTime, matches, afk, {})) {
+    std::vector<Block> blocks = build_timeline(kAllTime, matches, afk, {});
+    categorizer.categorize(blocks);
+    for (const Block& block : blocks) {
         if (!block.window) {
             continue;
         }
         const Window& window = *block.window;
         SearchResult& group = groups[{window.app, window.title, window.address}];
         group.window = window;
-        group.total += block.range.end - block.range.start;
+        group.category = block.category;
+        group.total += length_of(block.range);
         group.last = block.range;
         found.stretches.push_back(block.range);
     }
@@ -77,7 +80,7 @@ Found search(std::string_view query, std::span<const WindowEntry> windows,
             found.stretches.push_back(label.range);
             found.results.push_back({.window = std::nullopt,
                                      .label = label.text,
-                                     .total = label.range.end - label.range.start,
+                                     .total = length_of(label.range),
                                      .last = label.range});
         }
     }

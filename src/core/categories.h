@@ -44,6 +44,11 @@ struct Category {
     bool operator==(const Category&) const = default;
 };
 
+/// Tells whether a name can't be given to a category, because another one or "Other" has it. Case
+/// is ignored.
+/// @param id The category that gets the name, or `kOther` for a new one.
+bool is_name_taken(std::string_view name, CategoryId id, std::span<const Category> categories);
+
 /// Finds out what the user means by a text: an app or program, a site, or else a part of a title.
 /// @param apps The apps that are known, by program or name.
 /// @return A rule without id. Its value is empty if the text says nothing.

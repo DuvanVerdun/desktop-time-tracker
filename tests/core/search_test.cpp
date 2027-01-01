@@ -14,7 +14,7 @@ TimeRange range(int start, int end) {
 class SearchTest : public testing::Test {
   protected:
     [[nodiscard]] std::vector<SearchResult> find(const char* query) const {
-        return search(query, windows, afk, labels).results;
+        return search(query, windows, afk, labels, Categorizer(categories)).results;
     }
 
     Window notes{.app = "Code.exe", .title = "Año nuevo"};
@@ -23,6 +23,8 @@ class SearchTest : public testing::Test {
                                      {.range = range(10, 30), .window = news},
                                      {.range = range(30, 40), .window = notes}};
     std::vector<TimeRange> afk{range(20, 25)};
+    std::vector<Category> categories{
+        {.id = 2, .name = "Fun", .rules = {{.kind = RuleKind::App, .value = "Chrome"}}}};
     std::vector<AwayLabel> labels{{.range = range(20, 25), .text = "Lunch"}};
 };
 
@@ -34,9 +36,11 @@ TEST_F(SearchTest, FindsAllWordsAnywhereAndAddsUpTheTime) {
 }
 
 TEST_F(SearchTest, SearchesAddressesAndSkipsTimeAway) {
-    EXPECT_EQ(find("today"),
-              (std::vector<SearchResult>{
-                  {.window = news, .label = "", .total = seconds{15}, .last = range(25, 30)}}));
+    EXPECT_EQ(find("today"), (std::vector<SearchResult>{{.window = news,
+                                                         .label = "",
+                                                         .category = 2,
+                                                         .total = seconds{15},
+                                                         .last = range(25, 30)}}));
 }
 
 TEST_F(SearchTest, FindsLabelsOfTimeAway) {
@@ -54,7 +58,7 @@ TEST_F(SearchTest, ShowsTheMostRecentFirst) {
 }
 
 TEST_F(SearchTest, AddsUpTheTimeSinceAMoment) {
-    const auto stretches = search("n", windows, afk, labels).stretches;
+    const auto stretches = search("n", windows, afk, labels, Categorizer(categories)).stretches;
     const auto since = [&](int start) { return total_since(TimePoint{seconds{start}}, stretches); };
 
     EXPECT_EQ(since(0), seconds{40});

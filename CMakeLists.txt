@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.30)
-project(TimeWindow VERSION 0.12.5 LANGUAGES C CXX RC)
+project(TimeWindow VERSION 0.12.6 LANGUAGES C CXX RC)
 
 option(TRACKER_ASAN "Catch memory bugs while the program runs" OFF)
 option(TRACKER_LINT "Run clang-tidy on every file that is built" OFF)

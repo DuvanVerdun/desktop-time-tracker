@@ -1,0 +1,53 @@
+.details h2 {
+  margin-right: 8px;
+}
+
+.details header > .swatch {
+  margin: 0;
+}
+
+.details strong {
+  margin-right: auto;
+}
+
+.details li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.details li .when {
+  white-space: nowrap;
+}
+
+.edit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-top: 16px;
+}
+
+summary {
+  padding: 6px 0;
+  cursor: pointer;
+}
+
+.views {
+  justify-self: start;
+}
+
+.session-details h2 {
+  font-family: var(--serif);
+  font-size: 27px;
+  font-weight: 400;
+}
+
+.session-details {
+  top: 20px;
+}

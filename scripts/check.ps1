@@ -7,7 +7,7 @@ function Test-Style {
     Invoke-Tool clang-format --dry-run --Werror @files
 
     $sources = @($files) + @(git ls-files --cached --others --exclude-standard 'ui/*.ts' 'ui/*.tsx' 'extension/*.js')
-    $comments = Select-String -Path $sources -CaseSensitive -Pattern '(?<![:/"])//(?!/)', '/\*(?!\*)' |
+    $comments = Select-String -Path $sources -CaseSensitive -Pattern '(?<![:/"])//(?!/)', '(?<!\*)/\*(?!\*)' |
         Where-Object { $_.Line -notmatch '// NOLINT(NEXTLINE)?\([a-z.,-]+\)$' }
     if ($comments) {
         $comments | ForEach-Object { Write-Output "$($_.Path):$($_.LineNumber): $($_.Line.Trim())" }

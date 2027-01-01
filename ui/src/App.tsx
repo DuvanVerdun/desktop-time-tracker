@@ -1,27 +1,29 @@
 import { useState } from "react";
 import { getCategories, getStatus, setPaused, type Block, type SearchResult } from "./api";
-import { placeOf } from "./apps";
-import { PausedReminder } from "./Pause";
-import { PeriodPicker } from "./PeriodPicker";
-import { readCalendar, saveCalendar } from "./calendar";
-import { SearchResults } from "./SearchResults";
-import { Settings } from "./Settings";
-import { Sidebar } from "./Sidebar";
+import { placeOf } from "./model/apps";
+import { readCalendar, saveCalendar } from "./model/calendar";
+import { applyTheme, readTheme, type Theme } from "./model/theme";
 import {
   dayRange,
   describePeriod,
+  lengthOf,
   periodOfLength,
   periodRange,
   type Period,
   type Range,
-} from "./time";
-import { applyTheme, readTheme, type Theme } from "./theme";
-import { TimelineTab, type Focus } from "./TimelineTab";
-import { OverviewTab } from "./OverviewTab";
-import { useDebounced } from "./useDebounced";
-import { describeProblem, useLive } from "./useLive";
-import { useHashPart } from "./useHashPart";
-import { useToday } from "./useToday";
+} from "./model/time";
+import { OverviewTab } from "./overview/OverviewTab";
+import { PeriodPicker } from "./page/PeriodPicker";
+import { Sidebar } from "./page/Sidebar";
+import { SearchResults } from "./search/SearchResults";
+import { PausedReminder } from "./settings/Pause";
+import { Settings } from "./settings/Settings";
+import { Problem } from "./shared/Problem";
+import { useDebounced } from "./shared/useDebounced";
+import { useHashPart } from "./shared/useHashPart";
+import { describeProblem, useLive } from "./shared/useLive";
+import { useToday } from "./shared/useToday";
+import { TimelineTab, type Focus } from "./timeline/TimelineTab";
 
 const TABS = ["Overview", "Timeline", "Settings"] as const;
 
@@ -59,9 +61,9 @@ export function App() {
     setFocus({ start, end });
     openTab("Timeline");
   };
-  const openPart = ({ start, end }: Range) => {
-    showMoment(start >= today.start ? null : start);
-    setPeriod(periodOfLength(end - start));
+  const openPart = (part: Range) => {
+    showMoment(part.start >= today.start ? null : part.start);
+    setPeriod(periodOfLength(lengthOf(part)));
   };
   const change = (action: Promise<unknown>) => {
     action.then(
@@ -103,22 +105,12 @@ export function App() {
             }}
           />
         )}
-        {notice && (
-          <p className="notice" role="alert">
-            {notice}
-          </p>
-        )}
+        {notice && <Problem text={notice} />}
         {query ? (
           <>
             <h1>Search</h1>
             {!error && (
-              <SearchResults
-                words={query}
-                today={today}
-                calendar={calendar}
-                categories={categories ?? []}
-                onOpen={openResult}
-              />
+              <SearchResults words={query} today={today} calendar={calendar} onOpen={openResult} />
             )}
           </>
         ) : (
@@ -161,6 +153,7 @@ export function App() {
             {tab === "Settings" && status && (
               <Settings
                 status={status}
+                categories={categories ?? []}
                 theme={theme}
                 onTheme={changeTheme}
                 calendar={calendar}

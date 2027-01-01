@@ -1,5 +1,5 @@
 import type { Block, Window } from "../api";
-import { HOUR, MINUTE } from "../time";
+import { HOUR, MINUTE } from "../model/time";
 
 const SECOND = 1000;
 const FIRST_HOUR = 8;

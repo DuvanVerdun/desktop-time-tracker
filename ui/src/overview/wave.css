@@ -1,0 +1,120 @@
+.waves > p {
+  margin-top: 20px;
+  min-height: 1.4em;
+}
+
+.card > .wave-note {
+  display: grid;
+  grid-template-columns: 170px 72px 120px minmax(0, 1fr);
+  gap: 4px 24px;
+}
+
+.wave-note > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wave-note strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.wave-row {
+  display: grid;
+  gap: 20px;
+}
+
+.week .wave-row {
+  grid-template-columns: 88px minmax(0, 1fr) 64px;
+  align-items: center;
+}
+
+.wave-day {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.wave-day:hover:not(:disabled) {
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.wave {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 220px;
+}
+
+.week .wave {
+  height: 50px;
+  margin-block: 4px;
+}
+
+.wave-bar {
+  flex: 1;
+  min-width: 0;
+  border: solid transparent;
+  border-width: 0 1.3px;
+  border-radius: 5px;
+  background-clip: padding-box !important;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+.wave-bar.still {
+  height: 3px;
+  background: var(--away);
+  cursor: default;
+}
+
+.wave em {
+  position: absolute;
+  top: calc(50% + 12px);
+  translate: -50%;
+  color: var(--muted);
+  font-family: var(--serif);
+  font-size: 16px;
+}
+
+.wave-times {
+  position: relative;
+  height: 20px;
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.wave-times span {
+  position: absolute;
+}
+
+@media (max-width: 860px) {
+  .wave-bar {
+    border-width: 0 1px 0 0;
+  }
+
+  .wave-bar:nth-child(even) {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .waves > p {
+    min-height: 3.2em;
+  }
+
+  .card > .wave-note {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .wave em,
+  .week .wave-times span:not(:nth-child(3n + 1)) {
+    display: none;
+  }
+}

@@ -1,0 +1,46 @@
+.results {
+  list-style: none;
+}
+
+.results button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 16px;
+  padding: 8px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  text-align: left;
+}
+
+.results button:hover {
+  background: var(--page);
+}
+
+.results .swatch {
+  flex: none;
+  margin: 0;
+}
+
+.results .number {
+  width: auto;
+}
+
+.results .when {
+  white-space: nowrap;
+}
+
+.totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 40px;
+  margin: 0 0 12px;
+}
+
+.totals dd {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+}

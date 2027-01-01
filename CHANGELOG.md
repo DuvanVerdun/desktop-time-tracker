@@ -11,6 +11,7 @@ What changed for the user in each version, newest first. The rules are in [Devel
 - Fixed: the app says so if the browser can't be opened, and keeps tracking if "Start with Windows" can't be read.
 - Fixed: the page shows why a request was refused, instead of always asking you to restart the app.
 - Fixed: the same title filter written twice, such as "Bank" and "bank", is kept once.
+- Fixed: a few special letters use the same font as the rest.
 - Fixed: Settings no longer says that a backup failed when it only lost the connection.
 
 ## 0.12.2 (2026-12-31)

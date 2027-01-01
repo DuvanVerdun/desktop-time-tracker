@@ -1,4 +1,4 @@
-# DayScreen
+# TimeWindow
 
 A private time tracker for Windows that records your day on its own and shows where the time went. The name may still change.
 

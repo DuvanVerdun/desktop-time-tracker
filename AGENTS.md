@@ -1,5 +1,7 @@
 # Instructions for coding agents
 
+This is TimeWindow, a private time tracker for Windows. The name [may still change](docs/product.md#name).
+
 ## Read first
 
 | Before you... | Read |

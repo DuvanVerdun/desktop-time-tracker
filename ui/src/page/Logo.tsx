@@ -4,7 +4,7 @@ import { useId } from "react";
 export function Logo() {
   const id = useId();
   return (
-    <span className="logo" role="img" aria-label="DayScreen">
+    <span className="logo" role="img" aria-label="TimeWindow">
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <linearGradient id={id} x2=".5" y2="1">
           <stop stopColor="#7f97ff" />
@@ -19,7 +19,7 @@ export function Logo() {
           <rect x="25.5" y="47" width="13" height="4" rx="2" opacity=".5" />
         </g>
       </svg>
-      DayScreen
+      TimeWindow
     </span>
   );
 }

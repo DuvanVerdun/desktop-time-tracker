@@ -41,7 +41,7 @@ tracker::Options read_command_line() {
 
 void show_error(const std::wstring& problem, const std::exception& error) {
     const std::wstring message = problem + L"\n\n" + tracker::to_utf16(error.what());
-    MessageBoxW(nullptr, message.c_str(), L"DayScreen", MB_OK | MB_ICONERROR);
+    MessageBoxW(nullptr, message.c_str(), L"TimeWindow", MB_OK | MB_ICONERROR);
 }
 
 void open_timeline(int port) {
@@ -50,7 +50,7 @@ void open_timeline(int port) {
         ShellExecuteW(nullptr, L"open", address.c_str(), nullptr, nullptr, SW_SHOWNORMAL));
     if (result <= kShellFailure) {
         const std::wstring message = L"The browser did not open. Go to " + address;
-        MessageBoxW(nullptr, message.c_str(), L"DayScreen", MB_OK | MB_ICONERROR);
+        MessageBoxW(nullptr, message.c_str(), L"TimeWindow", MB_OK | MB_ICONERROR);
     }
 }
 

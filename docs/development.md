@@ -30,6 +30,8 @@ CMake downloads the C++ libraries, at the exact versions listed in `cmake/depend
 
 They run before each commit (`.githooks`) and again on GitHub for each pull request (`.github/workflows`). If one fails, the commit or merge is blocked.
 
+If only `.md` files in the project folder or `docs` changed, `cpp` and `ui` pass without running. Code never depends on those files. After a merge, GitHub runs every check on `main`.
+
 The tests of the Chrome add-on are in `ui/extension` and use an invented Chrome, so also try changes to it in the real one.
 
 One difference: the deep, slow part of clang-tidy (`clang-analyzer`) skips test files on your PC and covers them on GitHub.

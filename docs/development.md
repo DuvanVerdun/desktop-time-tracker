@@ -30,7 +30,7 @@ CMake downloads the C++ libraries, at the exact versions listed in `cmake/depend
 
 They run before each commit (`.githooks`) and again on GitHub for each pull request (`.github/workflows`). If one fails, the commit or merge is blocked.
 
-The Chrome add-on has only the format check. Try changes to it in Chrome.
+The tests of the Chrome add-on are in `ui/extension` and use an invented Chrome, so also try changes to it in the real one.
 
 One difference: the deep, slow part of clang-tidy (`clang-analyzer`) skips test files on your PC and covers them on GitHub.
 
@@ -40,6 +40,7 @@ One difference: the deep, slow part of clang-tidy (`clang-analyzer`) skips test 
 | Lint | clang-tidy | ESLint |
 | Format | clang-format | Prettier |
 | Comments | Own check in `scripts/check.ps1` | Same |
+| Folders and file length | Own check in `scripts/structure.ps1` | Same |
 | Tests | GoogleTest | Vitest |
 | Memory bugs | AddressSanitizer | Not needed |
 

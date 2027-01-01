@@ -1,0 +1,62 @@
+{
+  "blocks": [
+    {
+      "category": 6,
+      "categoryChosen": false,
+      "end": 1000,
+      "entry": 1,
+      "label": "",
+      "start": 0,
+      "watching": false,
+      "window": {
+        "address": "https://example.com/today",
+        "app": "chrome.exe",
+        "name": "Chrome",
+        "title": "News",
+        "website": "example.com"
+      }
+    },
+    {
+      "category": 0,
+      "categoryChosen": false,
+      "end": 1200,
+      "entry": 2,
+      "label": "",
+      "start": 1000,
+      "watching": false,
+      "window": {
+        "address": "",
+        "app": "player.exe",
+        "name": "Player",
+        "title": "Film",
+        "website": ""
+      }
+    },
+    {
+      "category": 0,
+      "categoryChosen": false,
+      "end": 1500,
+      "entry": 2,
+      "label": "",
+      "start": 1200,
+      "watching": true,
+      "window": {
+        "address": "",
+        "app": "player.exe",
+        "name": "Player",
+        "title": "Film",
+        "website": ""
+      }
+    },
+    {
+      "category": 0,
+      "categoryChosen": false,
+      "end": 2000,
+      "entry": 0,
+      "label": "Lunch film",
+      "start": 1500,
+      "watching": false,
+      "window": null
+    }
+  ]
+}

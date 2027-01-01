@@ -1,0 +1,46 @@
+{
+  "categories": [
+    {
+      "id": 6,
+      "total": 1000
+    },
+    {
+      "id": 0,
+      "total": 500
+    }
+  ],
+  "places": [
+    {
+      "app": "chrome.exe",
+      "category": 6,
+      "name": "Chrome",
+      "total": 1000,
+      "website": "example.com"
+    },
+    {
+      "app": "player.exe",
+      "category": 0,
+      "name": "Player",
+      "total": 500,
+      "website": ""
+    }
+  ],
+  "titles": [
+    {
+      "app": "chrome.exe",
+      "category": 6,
+      "name": "Chrome",
+      "title": "News",
+      "total": 1000,
+      "website": "example.com"
+    },
+    {
+      "app": "player.exe",
+      "category": 0,
+      "name": "Player",
+      "title": "Film",
+      "total": 500,
+      "website": ""
+    }
+  ]
+}

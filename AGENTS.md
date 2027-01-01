@@ -14,8 +14,12 @@
 
 - Prefer the simplest code that works. Add nothing "for later".
 - Give each file and function one job, and a name that says what it does.
+- Keep files under 300 lines. Split a longer one by topic.
+- Do calculations in small functions without side effects: the same input always gives the same result. Pass them what they need, even the current time.
+- Write each rule once. If two places need it, share it.
 - Free resources automatically (RAII and smart pointers). No raw `new` or `delete`.
-- Handle every error. Never hide one.
+- Handle every error, and tell the user in plain words. Never hide one.
+- Never build SQL by joining texts. Bind the values, so no text can run as SQL.
 - Test all logic. A bug fix starts with a test that fails.
 - Fix a warning instead of silencing it. If that is impossible, silence only that exact rule and give the reason in the doc comment.
 - Learn from other projects, but never copy their code.
